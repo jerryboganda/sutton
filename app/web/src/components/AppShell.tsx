@@ -20,6 +20,7 @@ import {
   Timer,
 } from "lucide-react";
 import { apiFetch, errorMessage } from "@/lib/api";
+import { daysToExam } from "@/lib/format";
 import { hasModifierKey, isTypingTarget, useLatestRef, useStableCallback } from "@/lib/hooks";
 import {
   EARLIER_QUEUE_MAX,
@@ -130,7 +131,8 @@ export function AppShell({
   function loadDashboard() {
     const id = ++dashboardSeq.current;
     setDashboardError("");
-    apiFetch<DashboardData>("/api/dashboard")
+    // The daily goal counts the reader's calendar day, so the browser says how far its clock is from UTC.
+    apiFetch<DashboardData>(`/api/dashboard?tz_offset=${new Date().getTimezoneOffset()}`)
       .then((d) => {
         if (id === dashboardSeq.current) setDashboard(d);
       })
@@ -422,6 +424,8 @@ export function AppShell({
   const clearToacsLaunch = useStableCallback(() => setToacsLaunch(null));
   const closeSearch = useStableCallback(() => setSearchOpen(false));
 
+  const examDays = daysToExam(user.exam_date, user.days_to_exam);
+
   const navItems = [
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
     { id: "explorer", label: "Topic Explorer", icon: Compass },
@@ -468,7 +472,7 @@ export function AppShell({
               <div className="min-w-0">
                 <div className="text-sm font-bold truncate">Sutton 8e FCPS</div>
                 <div className="text-[11px] text-[var(--ink-muted)] truncate">
-                  {user.days_to_exam !== null ? `${user.days_to_exam}d to exam` : "Private Study Hub"}
+                  {examDays !== null ? `${examDays}d to exam` : "Private Study Hub"}
                 </div>
               </div>
             )}
@@ -560,9 +564,9 @@ export function AppShell({
             <Stethoscope className="h-4 w-4" />
           </div>
           <span className="text-sm font-bold">Sutton 8e</span>
-          {user.days_to_exam !== null && (
+          {examDays !== null && (
             <span className="font-mono-num text-[10px] font-bold rounded-full bg-[var(--primary-soft)] text-[var(--primary)] px-2 py-0.5">
-              {user.days_to_exam}d
+              {examDays}d
             </span>
           )}
         </div>

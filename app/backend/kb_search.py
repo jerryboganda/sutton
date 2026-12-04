@@ -73,6 +73,12 @@ def get_chapter_items(
         sql += " AND dedup_role != 'redundant_overview'"
     sql += " ORDER BY card_order"
     rows = kb.execute(sql, (chapter_id,)).fetchall()
+    # How many cards the toggle can actually hide here, so the UI can say "nothing to hide" instead of a dead switch.
+    redundant_total = (
+        int(kb.execute("SELECT COUNT(*) FROM cards WHERE chapter_id = ? AND dedup_role = 'redundant_overview'", (chapter_id,)).fetchone()[0])
+        if chapter_id in ("V2_Ch91", "V2_Ch92")
+        else 0
+    )
 
     flowcharts = [
         dict(r)
@@ -174,6 +180,8 @@ def get_chapter_items(
         "cards": [item for _, item in items_by_order],
         "flowcharts": flowcharts,
         "dedup_applied": apply_dedup,
+        "dedup_redundant_total": redundant_total,
+        "dedup_hidden": redundant_total if apply_dedup else 0,
     }
 
 

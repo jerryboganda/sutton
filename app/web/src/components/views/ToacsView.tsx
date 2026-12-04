@@ -481,7 +481,7 @@ export const ToacsView = React.memo(function ToacsView({
                 <div key={i} className="rounded-xl border border-[var(--border)] bg-slate-950 p-3">
                   <img src={`/media/${im.media_rel}`} alt={`Blind case image ${i + 1}`} className="w-full max-h-80 object-contain mx-auto" />
                   <div className="text-[11px] text-slate-400 text-center mt-2">
-                    Blind Panel #{i + 1} · {im.modalities.join(", ") || "Diagnostic Image"}
+                    Blind Panel #{i + 1}
                   </div>
                 </div>
               ))}

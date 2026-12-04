@@ -558,7 +558,7 @@ export interface ToacsCase {
   covered_count?: number;
   cycle_reset?: boolean;
   blind_prompt: string;
-  images: { figure_id: string; media_rel: string; modalities: string[] }[];
+  images: { figure_id: string; media_rel: string }[];
   pool_meta?: ToacsPoolMeta | null;
 }
 

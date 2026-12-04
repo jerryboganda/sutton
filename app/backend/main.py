@@ -11,7 +11,7 @@ import sqlite3
 import threading
 import time
 from contextlib import asynccontextmanager
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -22,9 +22,14 @@ from pydantic import BaseModel, Field, field_validator
 from .auth import (
     SESSION_COOKIE_NAME,
     authenticate_user,
+    change_password,
+    clear_login_failures,
     create_invite,
     get_session_user,
     inspect_invite,
+    login_lockout_seconds,
+    purge_expired_sessions,
+    record_login_failure,
     redeem_invite_atomic,
     revoke_session,
 )
@@ -56,8 +61,13 @@ KB_REREAD_SECONDS = 300.0
 
 
 class LoginBody(BaseModel):
-    email: str
-    password: str
+    email: str = Field(max_length=254)
+    password: str = Field(max_length=200)
+
+
+class ChangePasswordBody(BaseModel):
+    current_password: str = Field(max_length=200)
+    new_password: str = Field(min_length=8, max_length=200)
 
 
 def _clean_exam_date(value: str | None) -> str | None:
@@ -72,6 +82,15 @@ def _clean_exam_date(value: str | None) -> str | None:
         return date.fromisoformat(text).isoformat()
     except ValueError:
         raise ValueError("Exam date must be a valid date in YYYY-MM-DD format.")
+
+
+def local_day_bounds(now_utc: datetime, tz_offset: int) -> tuple[datetime, datetime]:
+    """UTC start and end of the reader's current calendar day.
+
+    tz_offset is minutes behind UTC, the sign JavaScript's Date.getTimezoneOffset() uses (UTC+5 is -300)."""
+    local_now = now_utc - timedelta(minutes=tz_offset)
+    start = local_now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(minutes=tz_offset)
+    return start, start + timedelta(days=1)
 
 
 class AcceptInviteBody(BaseModel):
@@ -381,6 +400,10 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
+        try:
+            purge_expired_sessions(cfg)
+        except Exception:  # noqa: BLE001 - housekeeping only; never keep the API from starting
+            pass
         stop = threading.Event()
         threading.Thread(target=_keep_search_warm, args=(stop,), name="sutton-search-warmup", daemon=True).start()
         try:
@@ -437,13 +460,51 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
 
     # ---- Auth (strictly invite-only; no public registration endpoint) ----
 
+    def _too_many_attempts(wait: int) -> HTTPException:
+        minutes = max(1, -(-wait // 60))
+        return HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Too many failed attempts. Try again in {minutes} minute{'s' if minutes != 1 else ''}.",
+            headers={"Retry-After": str(wait)},
+        )
+
     @app.post("/api/auth/login")
     def login(body: LoginBody, response: Response) -> dict[str, Any]:
+        wait = login_lockout_seconds(cfg, body.email)
+        if wait:
+            raise _too_many_attempts(wait)
         res = authenticate_user(cfg, email=body.email, password=body.password)
         if not res:
+            record_login_failure(cfg, body.email)
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password.")
+        clear_login_failures(cfg, body.email)
         _set_session_cookie(response, res["session_token"])
         return {"user": _sanitize_user(res["user"])}
+
+    @app.post("/api/auth/change-password")
+    def change_own_password(
+        body: ChangePasswordBody, request: Request, user: dict[str, Any] = Depends(require_user)
+    ) -> dict[str, bool]:
+        # Guessing the current password from a stolen session is still password guessing: same lock-out as sign-in.
+        wait = login_lockout_seconds(cfg, user["email"])
+        if wait:
+            raise _too_many_attempts(wait)
+        try:
+            change_password(
+                cfg,
+                user_id=user["user_id"],
+                current_password=body.current_password,
+                new_password=body.new_password,
+                keep_session_token=request.cookies.get(SESSION_COOKIE_NAME),
+            )
+        except PermissionError as exc:
+            record_login_failure(cfg, user["email"])
+            # 400, not 401: the app treats a 401 as "signed out"
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        except ValueError as exc:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        clear_login_failures(cfg, user["email"])
+        return {"ok": True}
 
     @app.post("/api/auth/logout")
     def logout(request: Request, response: Response) -> dict[str, bool]:
@@ -585,9 +646,16 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
     # ---- Knowledge Base & Reader ----
 
     @app.get("/api/dashboard")
-    def get_dashboard(user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
+    def get_dashboard(
+        # minutes behind UTC as JavaScript's Date.getTimezoneOffset() reports them (UTC+5 is -300), so that
+        # "today" in the daily goal is the reader's calendar day rather than the server's UTC day
+        tz_offset: int = Query(default=0, ge=-840, le=840),
+        user: dict[str, Any] = Depends(require_user),
+    ) -> dict[str, Any]:
         uid = user["user_id"]
-        now_iso = datetime.now(timezone.utc).isoformat()
+        now_dt = datetime.now(timezone.utc)
+        now_iso = now_dt.isoformat()
+        day_start, day_end = local_day_bounds(now_dt, tz_offset)
         with open_kb(cfg) as kb, open_users(cfg) as udb:
             kb_stats = kb.execute(
                 """
@@ -644,9 +712,38 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
                 (uid, now_iso),
             ).fetchone()[0]
             reviewed_today = udb.execute(
-                "SELECT COUNT(*) FROM fsrs_states WHERE user_id = ? AND date(last_reviewed_at) = date('now')",
-                (uid,),
+                """
+                SELECT COUNT(*) FROM fsrs_states
+                WHERE user_id = ? AND datetime(last_reviewed_at) >= datetime(?) AND datetime(last_reviewed_at) < datetime(?)
+                """,
+                (uid, day_start.isoformat(), day_end.isoformat()),
             ).fetchone()[0]
+
+            # Flashcards never studied yet and not hidden with "Never": what "Due & New" will serve after the due ones.
+            touched = {
+                r["flashcard_id"]
+                for r in udb.execute(
+                    """
+                    SELECT flashcard_id FROM fsrs_states WHERE user_id = ?
+                    UNION
+                    SELECT flashcard_id FROM fsrs_card_flags WHERE user_id = ? AND hidden = 1
+                    """,
+                    (uid, uid),
+                ).fetchall()
+            }
+            touched_list = [t for t in touched if not t.startswith("CUST_")]
+            touched_in_bank = 0
+            for i in range(0, len(touched_list), 500):
+                chunk = touched_list[i : i + 500]
+                touched_in_bank += kb.execute(
+                    f"SELECT COUNT(*) FROM flashcards_bank WHERE flashcard_id IN ({','.join('?' for _ in chunk)})", chunk
+                ).fetchone()[0]
+            custom_new = sum(
+                1
+                for r in udb.execute("SELECT custom_fc_id FROM user_custom_flashcards WHERE user_id = ?", (uid,)).fetchall()
+                if f"CUST_{r['custom_fc_id']}" not in touched
+            )
+            new_count = int(kb_stats["total_flashcards"]) - touched_in_bank + custom_new
             toacs_recent = [
                 dict(r)
                 for r in udb.execute(
@@ -665,6 +762,7 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
                 "bookmarked_count": int(prog_row["bookmarked_count"] or 0),
                 "viewed_count": int(prog_row["viewed_count"] or 0),
                 "fsrs_due_count": int(due_count),
+                "fsrs_new_count": max(0, new_count),
                 "reviewed_today": int(reviewed_today),
                 "toacs_recent": toacs_recent,
             },
@@ -1791,9 +1889,10 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
             for f in figs:
                 imgs = f["images"] or [{"media_rel": f["media_rel"]}]
                 for im in imgs[:2]:
-                    blind_images.append({"figure_id": f["figure_id"], "media_rel": im["media_rel"], "modalities": f["modalities"]})
+                    # The prompt asks the examinee to name the modality/view, so modality tags stay hidden too.
+                    blind_images.append({"figure_id": f["figure_id"], "media_rel": im["media_rel"]})
 
-        # Intentionally withhold topic_title, diagnosis, and caption until reveal
+        # Intentionally withhold topic_title, diagnosis, caption and modality until reveal
         return {
             "card_id": row["card_id"],
             "volume": row["volume"],

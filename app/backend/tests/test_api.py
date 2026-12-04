@@ -14,10 +14,10 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.auth import ensure_admin_user
+from backend.auth import ensure_admin_user, purge_expired_sessions
 from backend.db import AppSettings, init_users_db
 from backend.fsrs import schedule_fsrs_review
-from backend.main import create_app
+from backend.main import create_app, local_day_bounds
 from pipeline.build_knowledge_base import build_knowledge_base
 
 
@@ -252,6 +252,8 @@ def test_reader_sources_search_toacs_fsrs_and_private_media(tmp_path: Path) -> N
     assert toacs["card_id"] == "V1_Ch34_P001"
     assert "topic_title" not in toacs
     assert "caption" not in toacs["images"][0]
+    # The viva asks the examinee to name the modality, so the blind payload must not hand it over.
+    assert all(set(im) == {"figure_id", "media_rel"} for im in toacs["images"])
     assert client.post("/api/toacs/attempt", json={"card_id": "V1_Ch34_P001", "grade": "pass", "elapsed_sec": 75}).status_code == 200
 
     # FSRS due + review persists updated interval
@@ -916,3 +918,142 @@ def test_input_validation_and_admin_guards(tmp_path: Path) -> None:
     assert TestClient(client.app).post(
         "/api/auth/login", json={"email": "dr.c@hospital.org", "password": "Password123!"}
     ).status_code == 200
+
+
+def test_login_throttle_password_change_and_session_purge(tmp_path: Path) -> None:
+    settings, client = _seed_test_env(tmp_path)
+    good = {"email": "admin@sutton.local", "password": "StrongPassword123!"}
+    bad = {"email": "admin@sutton.local", "password": "wrong-password"}
+
+    # Five wrong passwords lock the email for a while, even for the right password; other emails are unaffected.
+    for _ in range(5):
+        assert TestClient(client.app).post("/api/auth/login", json=bad).status_code == 401
+    locked = TestClient(client.app).post("/api/auth/login", json=good)
+    assert locked.status_code == 429 and "Too many failed attempts" in locked.json()["detail"]
+    assert 1 <= int(locked.headers["Retry-After"]) <= 15 * 60
+    assert TestClient(client.app).post("/api/auth/login", json={"email": "nobody@sutton.local", "password": "x" * 8}).status_code == 401
+    # Unknown emails are throttled the same way, so the response never says whether an account exists.
+    for _ in range(5):
+        TestClient(client.app).post("/api/auth/login", json={"email": "ghost@sutton.local", "password": "nope-nope"})
+    assert TestClient(client.app).post("/api/auth/login", json={"email": "ghost@sutton.local", "password": "nope-nope"}).status_code == 429
+
+    # Failures older than the window stop counting.
+    old = (datetime.now(timezone.utc) - timedelta(minutes=16)).isoformat()
+    with sqlite3.connect(settings.users_db_path) as conn:
+        conn.execute("UPDATE login_failures SET failed_at = ?", (old,))
+    assert client.post("/api/auth/login", json=good).status_code == 200
+    # A successful sign-in wipes the count: four failures, a success, four more failures are still not a lock-out.
+    for _ in range(4):
+        TestClient(client.app).post("/api/auth/login", json=bad)
+    assert TestClient(client.app).post("/api/auth/login", json=good).status_code == 200
+    for _ in range(4):
+        TestClient(client.app).post("/api/auth/login", json=bad)
+    assert TestClient(client.app).post("/api/auth/login", json=good).status_code == 200
+
+    # Expired sessions are removed at sign-in and by the start-up purge.
+    with sqlite3.connect(settings.users_db_path) as conn:
+        uid = conn.execute("SELECT user_id FROM users LIMIT 1").fetchone()[0]
+        conn.executemany(
+            "INSERT INTO user_sessions (session_hash, user_id, expires_at) VALUES (?, ?, ?)",
+            [("dead1", uid, "2020-01-01T00:00:00+00:00"), ("dead2", uid, "2020-01-02T00:00:00+00:00")],
+        )
+    assert purge_expired_sessions(settings) == 2
+    with sqlite3.connect(settings.users_db_path) as conn:
+        conn.execute("INSERT INTO user_sessions (session_hash, user_id, expires_at) VALUES ('dead3', ?, '2020-01-03T00:00:00+00:00')", (uid,))
+    assert TestClient(client.app).post("/api/auth/login", json=good).status_code == 200
+    with sqlite3.connect(settings.users_db_path) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM user_sessions WHERE session_hash LIKE 'dead%'").fetchone()[0] == 0
+
+    # --- Change password.
+    this = TestClient(client.app)
+    other = TestClient(client.app)
+    assert this.post("/api/auth/login", json=good).status_code == 200
+    assert other.post("/api/auth/login", json=good).status_code == 200
+    url = "/api/auth/change-password"
+    assert TestClient(client.app).post(url, json={"current_password": "a", "new_password": "NewPassword456!"}).status_code == 401
+    assert this.post(url, json={"current_password": "StrongPassword123!", "new_password": "short"}).status_code == 422
+    assert this.post(url, json={"current_password": "StrongPassword123!", "new_password": "StrongPassword123!"}).status_code == 400
+    wrong = this.post(url, json={"current_password": "not-my-password", "new_password": "NewPassword456!"})
+    assert wrong.status_code == 400 and "incorrect" in wrong.json()["detail"]
+    assert this.get("/api/auth/me").status_code == 200  # a wrong current password is not "signed out"
+    assert this.post(url, json={"current_password": "StrongPassword123!", "new_password": "NewPassword456!"}).json() == {"ok": True}
+    assert this.get("/api/auth/me").status_code == 200  # this device stays signed in
+    assert other.get("/api/auth/me").status_code == 401  # every other one is signed out
+    assert TestClient(client.app).post("/api/auth/login", json=good).status_code == 401
+    assert TestClient(client.app).post(
+        "/api/auth/login", json={"email": "admin@sutton.local", "password": "NewPassword456!"}
+    ).status_code == 200
+
+    # Guessing the current password from an open session is throttled like sign-in.
+    for _ in range(5):
+        this.post(url, json={"current_password": "guess-guess", "new_password": "AnotherOne789!"})
+    blocked = this.post(url, json={"current_password": "NewPassword456!", "new_password": "AnotherOne789!"})
+    assert blocked.status_code == 429
+
+
+def test_local_day_bounds_follow_the_readers_clock() -> None:
+    # 21:00 UTC is already 02:00 the next day in Pakistan (UTC+5, JavaScript offset -300).
+    now = datetime(2026, 12, 4, 21, 0, tzinfo=timezone.utc)
+    assert local_day_bounds(now, 0) == (datetime(2026, 12, 4, tzinfo=timezone.utc), datetime(2026, 12, 5, tzinfo=timezone.utc))
+    assert local_day_bounds(now, -300) == (
+        datetime(2026, 12, 4, 19, 0, tzinfo=timezone.utc),
+        datetime(2026, 12, 5, 19, 0, tzinfo=timezone.utc),
+    )
+    # 03:00 UTC is still the evening before in New York (UTC-5, offset +300).
+    early = datetime(2026, 12, 4, 3, 0, tzinfo=timezone.utc)
+    assert local_day_bounds(early, 300) == (
+        datetime(2026, 12, 3, 5, 0, tzinfo=timezone.utc),
+        datetime(2026, 12, 4, 5, 0, tzinfo=timezone.utc),
+    )
+
+
+def test_dashboard_counts_new_cards_and_todays_reviews(tmp_path: Path) -> None:
+    settings, client = _seed_test_env(tmp_path)
+    assert client.post("/api/auth/login", json={"email": "admin@sutton.local", "password": "StrongPassword123!"}).status_code == 200
+    base = client.get("/api/dashboard").json()
+    total = base["kb"]["total_flashcards"]
+    assert total >= 1
+    assert base["user_progress"]["fsrs_new_count"] == total and base["user_progress"]["fsrs_due_count"] == 0
+
+    fc = client.get("/api/fsrs/due").json()["items"][0]["flashcard_id"]
+    assert client.post("/api/fsrs/review", json={"flashcard_id": fc, "rating": 3}).status_code == 200
+    after = client.get("/api/dashboard").json()["user_progress"]
+    assert after["fsrs_new_count"] == total - 1 and after["reviewed_today"] == 1
+    # A review "now" is today for a reader anywhere on Earth; one from 30 hours ago is today for nobody.
+    for offset in (-840, -300, 0, 300, 840):
+        assert client.get("/api/dashboard", params={"tz_offset": offset}).json()["user_progress"]["reviewed_today"] == 1
+    long_ago = (datetime.now(timezone.utc) - timedelta(hours=30)).isoformat()
+    with sqlite3.connect(settings.users_db_path) as conn:
+        conn.execute("UPDATE fsrs_states SET last_reviewed_at = ?", (long_ago,))
+    for offset in (-840, 0, 840):
+        assert client.get("/api/dashboard", params={"tz_offset": offset}).json()["user_progress"]["reviewed_today"] == 0
+    assert client.get("/api/dashboard", params={"tz_offset": 5000}).status_code == 422
+
+    # A card hidden with "Never" is neither due nor new.
+    assert client.post("/api/fsrs/flag", json={"flashcard_id": fc, "hidden": True}).status_code == 200
+    assert client.get("/api/dashboard").json()["user_progress"]["fsrs_new_count"] == total - 1
+
+
+def test_toacs_case_does_not_reveal_the_modality_and_dedup_toggle_reports_what_it_hides(tmp_path: Path) -> None:
+    settings, client = _seed_test_env(tmp_path)
+    assert client.post("/api/auth/login", json={"email": "admin@sutton.local", "password": "StrongPassword123!"}).status_code == 200
+    case = client.get("/api/toacs/next").json()
+    assert case["images"] and all("modalities" not in im for im in case["images"])
+    # Chapters other than Ch 91-92 have nothing for the toggle to hide.
+    ch = client.get("/api/chapters/V1_Ch34").json()
+    assert ch["dedup_redundant_total"] == 0 and ch["dedup_hidden"] == 0
+
+    # In an emergency chapter that does hold a repeated overview, the toggle hides exactly that card and says so.
+    with sqlite3.connect(settings.kb_db_path) as kb:
+        kb.execute("INSERT INTO chapters (chapter_id, volume, chapter_num, title, tier) VALUES ('V2_Ch91', 2, 91, 'Acute Chest', 1)")
+        cols = [r[1] for r in kb.execute("PRAGMA table_info(cards)")]
+        for n, role in ((1, "unique"), (2, "redundant_overview")):
+            row = dict(zip(cols, kb.execute("SELECT * FROM cards WHERE card_id = 'V1_Ch34_P001'").fetchone()))
+            row.update(card_id=f"V2_Ch91_P00{n}", chapter_id="V2_Ch91", volume=2, card_order=n, dedup_role=role)
+            kb.execute(f"INSERT INTO cards ({','.join(cols)}) VALUES ({','.join('?' for _ in cols)})", [row[c] for c in cols])
+    shown = client.get("/api/chapters/V2_Ch91", params={"dedup": "false"}).json()
+    hidden = client.get("/api/chapters/V2_Ch91", params={"dedup": "true"}).json()
+    assert [c["card_id"] for c in shown["cards"]] == ["V2_Ch91_P001", "V2_Ch91_P002"]
+    assert [c["card_id"] for c in hidden["cards"]] == ["V2_Ch91_P001"]
+    assert (shown["dedup_redundant_total"], shown["dedup_hidden"]) == (1, 0)
+    assert (hidden["dedup_redundant_total"], hidden["dedup_hidden"]) == (1, 1)

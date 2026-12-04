@@ -121,6 +121,18 @@ export function tableCellImageAlt(p: {
   return `Image in ${p.caption.trim() || "table"}: ${what.length > 160 ? `${what.slice(0, 157)}...` : what}${nth}`;
 }
 
+/**
+ * Whole calendar days from today to the exam date, by the reader's own clock (the server counts in UTC, which is a
+ * day off for part of every day in Pakistan). Falls back to the server's figure if the date cannot be read.
+ */
+export function daysToExam(examDate: string | null | undefined, serverValue: number | null, now: Date = new Date()): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(examDate || "");
+  if (!m) return serverValue;
+  const exam = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((exam - today) / 86_400_000);
+}
+
 export function pluralize(count: number, singular: string, plural?: string): string {
   return `${count} ${count === 1 ? singular : plural || `${singular}s`}`;
 }

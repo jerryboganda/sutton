@@ -15,6 +15,7 @@ import {
   Stethoscope,
   Timer,
 } from "lucide-react";
+import { daysToExam } from "@/lib/format";
 import type { UserProfile } from "@/lib/types";
 
 export interface DashboardData {
@@ -36,6 +37,8 @@ export interface DashboardData {
     bookmarked_count: number;
     viewed_count: number;
     fsrs_due_count: number;
+    /** Flashcards not studied yet and not hidden: what the queue serves after the due ones. */
+    fsrs_new_count?: number;
     reviewed_today: number;
     toacs_recent: { card_id: string; grade: string; elapsed_sec: number; created_at: string }[];
   };
@@ -66,6 +69,7 @@ export function DashboardView({
   onResumeQueue?: () => void;
 }) {
   const { user, kb, user_progress } = data;
+  const examDays = daysToExam(user.exam_date, user.days_to_exam);
   const pct = kb.total_cards > 0 ? Math.round((user_progress.mastered_count / kb.total_cards) * 100) : 0;
 
   return (
@@ -114,7 +118,10 @@ export function DashboardView({
               onClick={onStartDueQueue}
               className="cursor-pointer inline-flex items-center gap-2 rounded-xl bg-[var(--primary)] px-4 py-2.5 text-xs font-semibold text-white hover:opacity-95 transition"
             >
-              <span>Start FSRS Queue ({user_progress.fsrs_due_count} due)</span>
+              <span>
+                Start FSRS Queue ({user_progress.fsrs_due_count} due
+                {typeof user_progress.fsrs_new_count === "number" ? ` · ${user_progress.fsrs_new_count} new` : ""})
+              </span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -129,7 +136,7 @@ export function DashboardView({
             <CalendarClock className="h-4 w-4 text-[var(--primary)]" />
           </div>
           <div className="font-mono-num text-2xl font-bold mt-2">
-            {user.days_to_exam !== null ? `${user.days_to_exam}d` : "Not set"}
+            {examDays !== null ? `${examDays}d` : "Not set"}
           </div>
           <button
             type="button"

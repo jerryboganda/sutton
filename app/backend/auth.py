@@ -188,17 +188,115 @@ def _insert_session(conn: sqlite3.Connection, user_id: int, secret_key: str, now
     return raw
 
 
+_DUMMY_HASH: str | None = None
+
+
+def _burn_password_check(password: str) -> None:
+    """Spend the same scrypt time on an unknown account as on a real one, so response time does not reveal
+    which email addresses have an account."""
+    global _DUMMY_HASH
+    if _DUMMY_HASH is None:
+        _DUMMY_HASH = hash_password("not-a-real-password")
+    verify_password(password, _DUMMY_HASH)
+
+
 def authenticate_user(settings: AppSettings, *, email: str, password: str) -> dict[str, Any] | None:
     """Verify email + password and issue a fresh session token."""
     norm_email = email.strip().lower()
     now = datetime.now(timezone.utc)
     with open_users(settings) as conn:
         user = conn.execute("SELECT * FROM users WHERE email = ?", (norm_email,)).fetchone()
-        if not user or not user["is_active"] or not verify_password(password, user["password_hash"]):
+        if not user:
+            _burn_password_check(password)
             return None
+        if not verify_password(password, user["password_hash"]) or not user["is_active"]:
+            return None
+        # Sessions that ran out are dead weight; clear them whenever somebody signs in.
+        conn.execute("DELETE FROM user_sessions WHERE expires_at <= ?", (now.isoformat(),))
         session_token = _insert_session(conn, int(user["user_id"]), settings.secret_key, now)
         conn.commit()
         return {"user": dict(user), "session_token": session_token}
+
+
+def purge_expired_sessions(settings: AppSettings) -> int:
+    """Delete sessions past their expiry; returns how many were removed."""
+    with open_users(settings) as conn:
+        cur = conn.execute("DELETE FROM user_sessions WHERE expires_at <= ?", (datetime.now(timezone.utc).isoformat(),))
+        conn.commit()
+        return cur.rowcount
+
+
+# ---- Sign-in throttling -------------------------------------------------------------------------------------------
+
+LOGIN_MAX_FAILURES = 5
+LOGIN_WINDOW_SECONDS = 15 * 60
+
+
+def _login_key(email: str) -> str:
+    return email.strip().lower()[:254]
+
+
+def login_lockout_seconds(settings: AppSettings, email: str) -> int:
+    """Seconds until another sign-in attempt for this email is allowed; 0 when it is allowed now."""
+    key = _login_key(email)
+    now = datetime.now(timezone.utc)
+    cutoff = (now - timedelta(seconds=LOGIN_WINDOW_SECONDS)).isoformat()
+    with open_users(settings) as conn:
+        conn.execute("DELETE FROM login_failures WHERE failed_at <= ?", (cutoff,))
+        rows = conn.execute(
+            "SELECT failed_at FROM login_failures WHERE email = ? ORDER BY failed_at ASC", (key,)
+        ).fetchall()
+        conn.commit()
+    if len(rows) < LOGIN_MAX_FAILURES:
+        return 0
+    # Allowed again once enough of the oldest failures have aged out of the window to drop below the limit.
+    blocking = datetime.fromisoformat(rows[len(rows) - LOGIN_MAX_FAILURES]["failed_at"])
+    wait = (blocking + timedelta(seconds=LOGIN_WINDOW_SECONDS) - now).total_seconds()
+    return max(1, int(wait) + 1)
+
+
+def record_login_failure(settings: AppSettings, email: str) -> None:
+    with open_users(settings) as conn:
+        conn.execute(
+            "INSERT INTO login_failures (email, failed_at) VALUES (?, ?)",
+            (_login_key(email), datetime.now(timezone.utc).isoformat()),
+        )
+        conn.commit()
+
+
+def clear_login_failures(settings: AppSettings, email: str) -> None:
+    with open_users(settings) as conn:
+        conn.execute("DELETE FROM login_failures WHERE email = ?", (_login_key(email),))
+        conn.commit()
+
+
+def change_password(
+    settings: AppSettings,
+    *,
+    user_id: int,
+    current_password: str,
+    new_password: str,
+    keep_session_token: str | None,
+) -> None:
+    """Replace a user's password after re-checking the current one, and sign out every other session.
+
+    Raises PermissionError if the current password is wrong, ValueError if the new one is unusable."""
+    with open_users(settings) as conn:
+        row = conn.execute("SELECT email, password_hash FROM users WHERE user_id = ?", (user_id,)).fetchone()
+        if not row or not verify_password(current_password, row["password_hash"]):
+            raise PermissionError("Current password is incorrect.")
+        if hmac.compare_digest(current_password.encode("utf-8"), new_password.encode("utf-8")):
+            raise ValueError("New password must be different from the current one.")
+        new_hash = hash_password(new_password)  # also enforces the minimum length
+        conn.execute("UPDATE users SET password_hash = ? WHERE user_id = ?", (new_hash, user_id))
+        if keep_session_token:
+            conn.execute(
+                "DELETE FROM user_sessions WHERE user_id = ? AND session_hash != ?",
+                (user_id, _hash_token(keep_session_token, settings.secret_key)),
+            )
+        else:
+            conn.execute("DELETE FROM user_sessions WHERE user_id = ?", (user_id,))
+        conn.commit()
 
 
 def get_session_user(settings: AppSettings, raw_session_token: str | None) -> dict[str, Any] | None:

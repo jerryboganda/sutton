@@ -37,6 +37,7 @@ import {
   dossierFileName,
   groupLooseMatches,
   insertAhead,
+  daysToExam,
   inviteCountLabel,
   loadAllPages,
   mergeById,
@@ -968,4 +969,11 @@ assert.equal(inviteCountLabel(10, 100, null), "showing 10 of the latest 100");
 assert.equal(inviteCountLabel(100, 100, null), "latest 100");
 assert.equal(inviteCountLabel(10, 42, null), "showing 10 of 42");
 
+// Days to the exam are counted on the reader's own calendar, not UTC.
+assert.equal(daysToExam("2026-12-10", 99, new Date(2026, 11, 4, 0, 30)), 6);
+assert.equal(daysToExam("2026-12-10", 99, new Date(2026, 11, 4, 23, 59)), 6);
+assert.equal(daysToExam("2026-12-04", 99, new Date(2026, 11, 4, 12, 0)), 0);
+assert.equal(daysToExam("2026-12-01", 99, new Date(2026, 11, 4, 12, 0)), -3);
+assert.equal(daysToExam(null, 42), 42);
+assert.equal(daysToExam("not a date", null), null);
 console.log("HIGHLIGHTS_REAL_MODULE_TESTS_PASSED");

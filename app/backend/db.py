@@ -91,6 +91,14 @@ def init_users_db(settings: AppSettings) -> None:
                 expires_at TEXT NOT NULL
             );
 
+            -- Failed sign-in attempts per (normalised) email, unknown emails included so the response never
+            -- reveals which addresses have an account. Rows older than the lock-out window are purged.
+            CREATE TABLE IF NOT EXISTS login_failures (
+                email TEXT NOT NULL,
+                failed_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_login_failures_email ON login_failures(email, failed_at);
+
             CREATE TABLE IF NOT EXISTS user_card_progress (
                 user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
                 card_id TEXT NOT NULL,

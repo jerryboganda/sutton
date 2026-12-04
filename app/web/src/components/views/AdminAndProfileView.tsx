@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Check, Copy, Link2, Shield, UserCheck, Users } from "lucide-react";
+import { Check, Copy, KeyRound, Link2, Shield, UserCheck, Users } from "lucide-react";
 import { apiFetch, errorMessage } from "@/lib/api";
 import { inviteCountLabel, pluralize } from "@/lib/format";
 import type { UserProfile } from "@/lib/types";
@@ -36,6 +36,14 @@ export function AdminAndProfileView({
   const [dailyGoal, setDailyGoal] = useState(user.daily_goal);
   const [dedupPref, setDedupPref] = useState(user.dedup_ch91_92);
   const [savedMsg, setSavedMsg] = useState("");
+
+  // Change password
+  const [currentPw, setCurrentPw] = useState("");
+  const [newPw, setNewPw] = useState("");
+  const [confirmPw, setConfirmPw] = useState("");
+  const [pwError, setPwError] = useState("");
+  const [pwMsg, setPwMsg] = useState("");
+  const [pwBusy, setPwBusy] = useState(false);
 
   // Admin state
   const [invites, setInvites] = useState<InviteRow[]>([]);
@@ -76,6 +84,35 @@ export function AdminAndProfileView({
       setSavedMsg("Profile saved.");
     } catch (err) {
       setProfileError(`The profile was not saved: ${errorMessage(err, "request failed")}`);
+    }
+  }
+
+  async function changePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setPwMsg("");
+    setPwError("");
+    if (newPw.length < 8) {
+      setPwError("The new password must be at least 8 characters.");
+      return;
+    }
+    if (newPw !== confirmPw) {
+      setPwError("The new password and its confirmation do not match.");
+      return;
+    }
+    setPwBusy(true);
+    try {
+      await apiFetch<{ ok: boolean }>("/api/auth/change-password", {
+        method: "POST",
+        body: JSON.stringify({ current_password: currentPw, new_password: newPw }),
+      });
+      setCurrentPw("");
+      setNewPw("");
+      setConfirmPw("");
+      setPwMsg("Password changed. Other devices have been signed out.");
+    } catch (err) {
+      setPwError(`The password was not changed: ${errorMessage(err, "request failed")}`);
+    } finally {
+      setPwBusy(false);
     }
   }
 
@@ -202,6 +239,65 @@ export function AdminAndProfileView({
           </span>
           <button type="submit" className="cursor-pointer rounded-xl bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white">
             Save Preferences
+          </button>
+        </div>
+      </form>
+
+      {/* Change password */}
+      <form onSubmit={changePassword} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+        <div className="flex items-center gap-2 border-b border-[var(--border)] pb-3">
+          <KeyRound className="h-5 w-5 text-[var(--primary)]" />
+          <h2 className="text-base font-bold">Change Password</h2>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+          <div>
+            <label htmlFor="pw-current" className="block font-semibold text-[var(--ink-muted)] mb-1">Current Password</label>
+            <input
+              id="pw-current"
+              type="password"
+              autoComplete="current-password"
+              value={currentPw}
+              maxLength={200}
+              onChange={(e) => setCurrentPw(e.target.value)}
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[var(--primary)]"
+            />
+          </div>
+          <div>
+            <label htmlFor="pw-new" className="block font-semibold text-[var(--ink-muted)] mb-1">New Password (8+ characters)</label>
+            <input
+              id="pw-new"
+              type="password"
+              autoComplete="new-password"
+              value={newPw}
+              maxLength={200}
+              onChange={(e) => setNewPw(e.target.value)}
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[var(--primary)]"
+            />
+          </div>
+          <div>
+            <label htmlFor="pw-confirm" className="block font-semibold text-[var(--ink-muted)] mb-1">Confirm New Password</label>
+            <input
+              id="pw-confirm"
+              type="password"
+              autoComplete="new-password"
+              value={confirmPw}
+              maxLength={200}
+              onChange={(e) => setConfirmPw(e.target.value)}
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[var(--primary)]"
+            />
+          </div>
+        </div>
+        {pwError && <ErrorNotice compact message={pwError} />}
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-[var(--accent)]" role="status">
+            {pwMsg}
+          </span>
+          <button
+            type="submit"
+            disabled={pwBusy || !currentPw || !newPw || !confirmPw}
+            className="cursor-pointer rounded-xl bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {pwBusy ? "Changing..." : "Change Password"}
           </button>
         </div>
       </form>

@@ -164,6 +164,8 @@ export const ReaderWorkspace = React.memo(function ReaderWorkspace({
   const [chapterError, setChapterError] = useState("");
   const [chapterNonce, setChapterNonce] = useState(0);
   const [dedup, setDedup] = useState<boolean>(dedupDefault);
+  // Cards in the open Ch 91–92 chapter that the toggle can hide; 0 means it has nothing to do there.
+  const [dedupRedundant, setDedupRedundant] = useState<number | null>(null);
 
   const [detail, setDetail] = useState<CardDetailResponse | null>(null);
   // Bumped whenever a freshly fetched copy of a card is put on screen, so the card view can take over its lists.
@@ -296,10 +298,13 @@ export const ReaderWorkspace = React.memo(function ReaderWorkspace({
     if (!activeChapterId) return;
     let cancelled = false;
     setChapterError("");
-    apiFetch<{ cards: ChapterCardPreview[] }>(`/api/chapters/${encodeURIComponent(activeChapterId)}?dedup=${dedup}`)
+    apiFetch<{ cards: ChapterCardPreview[]; dedup_redundant_total?: number }>(
+      `/api/chapters/${encodeURIComponent(activeChapterId)}?dedup=${dedup}`,
+    )
       .then((res) => {
         if (cancelled) return;
         setChapterCards(res.cards);
+        setDedupRedundant(res.dedup_redundant_total ?? 0);
         setChapterCardsFor(activeChapterId);
         const intent = firstCardFor.current;
         if (intent && intent.chapterId === activeChapterId) firstCardFor.current = null;
@@ -962,20 +967,36 @@ export const ReaderWorkspace = React.memo(function ReaderWorkspace({
               )}
 
               {(activeChapterId === "V2_Ch91" || activeChapterId === "V2_Ch92") && (
-                <label className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-xs cursor-pointer">
-                  <span className="flex items-center gap-1.5 font-medium">
-                    <Filter className="h-3.5 w-3.5 text-[var(--primary)]" /> Deduplicate vs Vol 1
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={dedup}
-                    onChange={(e) => {
-                      dedupTouched.current = true;
-                      setDedup(e.target.checked);
-                    }}
-                    className="accent-[var(--primary)]"
-                  />
-                </label>
+                <div>
+                  <label
+                    className={`flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-xs ${
+                      dedupRedundant === 0 ? "opacity-60" : "cursor-pointer"
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5 font-medium">
+                      <Filter className="h-3.5 w-3.5 text-[var(--primary)]" /> Deduplicate vs Vol 1
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={dedup}
+                      disabled={dedupRedundant === 0}
+                      onChange={(e) => {
+                        dedupTouched.current = true;
+                        setDedup(e.target.checked);
+                      }}
+                      className="accent-[var(--primary)]"
+                    />
+                  </label>
+                  {dedupRedundant !== null && (
+                    <p className="mt-1 px-1 text-[11px] text-[var(--ink-muted)]" role="status">
+                      {dedupRedundant === 0
+                        ? "Nothing to hide here: every card in this chapter adds emergency content beyond Vol 1."
+                        : dedup
+                          ? `Hiding ${dedupRedundant} overview card${dedupRedundant === 1 ? "" : "s"} that repeat Vol 1.`
+                          : `${dedupRedundant} overview card${dedupRedundant === 1 ? "" : "s"} that repeat Vol 1 are shown.`}
+                    </p>
+                  )}
+                </div>
               )}
 
               <div className="max-h-[42vh] xl:max-h-[65vh] overflow-y-auto space-y-1.5 pr-1">
