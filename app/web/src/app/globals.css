@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+/* The app switches theme with the .dark class on <html> (AppShell), not with the OS setting, so dark: utilities
+   must follow that class. Without this they follow prefers-color-scheme and clash with the variables below. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-2: #f1f5fd;
+  --surface-3: #e8eefb;
+  --ink: #0f172a;
+  --ink-muted: #475569;
+  --border: #e2e8f0;
+  --primary: #2563eb;
+  --primary-soft: rgba(37, 99, 235, 0.1);
+  --accent: #059669;
+  --accent-soft: rgba(5, 150, 105, 0.12);
+  --amber: #d97706;
+  --amber-soft: rgba(217, 119, 6, 0.12);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.1);
+  --viva-bg: #0f172a;
+  --viva-ink: #f1f5f9;
+}
+
+html.dark {
+  --bg: #0b0f17;
+  --surface: #111827;
+  --surface-2: #1a2335;
+  --surface-3: #222d42;
+  --ink: #e2e8f0;
+  --ink-muted: #94a3b8;
+  --border: #253047;
+  --primary: #3b82f6;
+  --primary-soft: rgba(59, 130, 246, 0.16);
+  --accent: #10b981;
+  --accent-soft: rgba(16, 185, 129, 0.16);
+  --amber: #f59e0b;
+  --amber-soft: rgba(245, 158, 11, 0.16);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --viva-bg: #070b12;
+  --viva-ink: #e2e8f0;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: "Figtree", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono-num {
+  font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

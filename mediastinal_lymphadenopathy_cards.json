@@ -1,0 +1,254 @@
+{
+  "topic_title": "Mediastinal Lymphadenopathy: Pattern-Based Differential Diagnosis",
+  "exam_tier": 1,
+  "core_pattern": "Thoracic lymphadenopathy categorized by postcontrast attenuation: hyperenhancing, low-attenuation (necrosis/cystic degeneration), or calcified.",
+  "modality_of_choice": "Contrast-enhanced CT chest (postcontrast enhancement, attenuation, calcification)",
+  "key_imaging_findings": [
+    "Almost all lymphadenopathy enhances; only few cause intense enhancement.",
+    "Low attenuation indicates intranodal necrosis or cystic degeneration.",
+    "Calcification common after tuberculosis and fungal infection.",
+    "Calcification also with sarcoidosis, silicosis, amyloidosis.",
+    "Castleman hyaline vascular: intense homogeneous enhancement; plasma cell less enhancing.",
+    "Kaposi: flame-shaped nodular opacities, perilymphatic/peribronchovascular, hyperenhancing nodes.",
+    "Sarcoidosis: bilateral symmetrical hilar/paratracheal nodes; eggshell rare; icing sugar.",
+    "Silicosis: eggshell calcification in 3–6%.",
+    "Treated lymphoma: calcification usually 1–9 years post-treatment.",
+    "Whipple: small bowel nearly always; lung 35–50%.",
+    "Low-attenuation metastases often squamous: lung, testicular, ovarian.",
+    "Lymphoma rarely low-attenuation."
+  ],
+  "top_differentials": [
+    "Hypervascular metastases: papillary thyroid, renal cell, neuroendocrine, melanoma",
+    "Kaposi sarcoma",
+    "Castleman disease (hyaline vascular; plasma cell)",
+    "Squamous metastases: lung, testicular, ovarian",
+    "Mycobacterial or fungal infection",
+    "Whipple disease",
+    "Lymphoma (rarely low-attenuation)",
+    "Sarcoidosis",
+    "Silicosis",
+    "Treated lymphoma",
+    "Metastases: osteosarcoma, chondrosarcoma, mucinous colorectal, ovarian",
+    "Amyloidosis",
+    "Granulomatous infection: tuberculosis, histoplasmosis"
+  ],
+  "cutoffs_and_staging": [
+    "Silicosis eggshell calcification: 3–6%.",
+    "Treated lymphoma calcification: usually 1–9 years following treatment.",
+    "Whipple lung involvement: 35–50%.",
+    "Staging or TNM/FIGO criteria: not specified in this section."
+  ],
+  "pitfalls_and_contraindications": [
+    "Enhancement alone nonspecific; almost all lymphadenopathy enhances somewhat.",
+    "Low attenuation does not equal lymphoma; lymphoma rarely low-attenuation.",
+    "Eggshell calcification not specific; silicosis, sarcoidosis, amyloidosis all possible.",
+    "Granulomatous calcifications often complete rather than focal.",
+    "Whipple lung involvement 35–50%; small bowel involvement nearly always present.",
+    "Contraindications: not specified in this section."
+  ],
+  "next_best_step": "Contrast-enhanced CT chest to classify hyperenhancing, low-attenuation, or calcified nodes, then apply pattern-specific differential. No biopsy or staging algorithm specified in this section.",
+  "toacs_viva_script": "Examiner: Mediastinal nodes on contrast CT — how do you approach? Candidate: Classify by postcontrast pattern: hyperenhancing, low-attenuation, calcified. Examiner: Hyperenhancing differential? Candidate: Hypervascular mets — papillary thyroid, RCC, neuroendocrine, melanoma; Kaposi; Castleman. Examiner: Low attenuation means? Candidate: Necrosis or cystic degeneration — squamous mets, mycobacterial/fungal infection, Whipple; lymphoma rare. Examiner: Calcified nodes? Candidate: TB/histoplasmosis, sarcoidosis, silicosis (eggshell 3–6%), treated lymphoma (1–9 years), osteosarcoma/chondrosarcoma/mucinous colorectal/ovarian mets, amyloidosis. Examiner: Key trap? Candidate: Enhancement is nonspecific; almost all nodes enhance, so use pattern plus distribution.",
+  "bullets_with_provenance": [
+    {
+      "section": "modality",
+      "bullet": "Contrast-enhanced CT: assess postcontrast enhancement of thoracic nodes.",
+      "source_chunk_ids": ["V1_Ch12_C0025"],
+      "supporting_quote": "cause some degree of postcontrast enhancement"
+    },
+    {
+      "section": "finding",
+      "bullet": "Intense enhancement is uncommon in thoracic lymphadenopathy.",
+      "source_chunk_ids": ["V1_Ch12_C0025"],
+      "supporting_quote": "only few conditions cause intense enhancement in thoracic lymphadenopathy"
+    },
+    {
+      "section": "finding",
+      "bullet": "Low attenuation reflects necrosis or cystic degeneration.",
+      "source_chunk_ids": ["V1_Ch12_C0026"],
+      "supporting_quote": "Low-attenuation thoracic lymphadenopathy indicates underlying intranodal necrosis or cystic degeneration"
+    },
+    {
+      "section": "finding",
+      "bullet": "Calcification follows tuberculosis and fungal infection commonly.",
+      "source_chunk_ids": ["V1_Ch12_C0027"],
+      "supporting_quote": "Calcified lymphadenopathy is common following tuberculosis and fungal infection"
+    },
+    {
+      "section": "differential",
+      "bullet": "Calcification also with sarcoidosis, silicosis, amyloidosis.",
+      "source_chunk_ids": ["V1_Ch12_C0027"],
+      "supporting_quote": "such as sarcoidosis, silicosis, and amyloidosis"
+    },
+    {
+      "section": "differential",
+      "bullet": "Hypervascular metastases: papillary thyroid, renal cell, neuroendocrine, melanoma.",
+      "source_chunk_ids": ["V1_Ch12_T022"],
+      "supporting_quote": "Include papillary thyroid carcinoma, renal cell carcinoma, neuroendocrine tumor, and melanoma"
+    },
+    {
+      "section": "finding",
+      "bullet": "Kaposi: flame-shaped nodular opacities, perilymphatic/peribronchovascular, hyperenhancing nodes.",
+      "source_chunk_ids": ["V1_Ch12_T022"],
+      "supporting_quote": "Flame-shaped nodular opacities with perilymphatic and peribronchovascular distribution; hyperenhancing lymphadenopathy"
+    },
+    {
+      "section": "differential",
+      "bullet": "Castleman hyaline vascular: intense homogeneous enhancement.",
+      "source_chunk_ids": ["V1_Ch12_T022"],
+      "supporting_quote": "hyaline vascular subtype shows intense homogeneous enhancement"
+    },
+    {
+      "section": "differential",
+      "bullet": "Castleman plasma cell: multicentric, less enhancing.",
+      "source_chunk_ids": ["V1_Ch12_T022"],
+      "supporting_quote": "plasma cell subtype is multicentric and less enhancing"
+    },
+    {
+      "section": "differential",
+      "bullet": "Low-attenuation metastases: often squamous, lung/testicular/ovarian.",
+      "source_chunk_ids": ["V1_Ch12_T023"],
+      "supporting_quote": "Often of squamous cell histology including lung, testicular, or ovarian primary tumor"
+    },
+    {
+      "section": "differential",
+      "bullet": "Mycobacterial and fungal infection common with low attenuation.",
+      "source_chunk_ids": ["V1_Ch12_T023"],
+      "supporting_quote": "More common in mycobacterial and fungal infection"
+    },
+    {
+      "section": "differential",
+      "bullet": "Whipple: small bowel nearly always; lung 35–50%.",
+      "source_chunk_ids": ["V1_Ch12_T023"],
+      "supporting_quote": "Small bowel involvement nearly always present; lung involvement in 35–50% of cases"
+    },
+    {
+      "section": "differential",
+      "bullet": "Lymphoma rarely low-attenuation.",
+      "source_chunk_ids": ["V1_Ch12_T023"],
+      "supporting_quote": "Lymphoma | Rarely results in low-attenuation lymphadenopathy"
+    },
+    {
+      "section": "differential",
+      "bullet": "Sarcoidosis: bilateral symmetrical hilar and paratracheal nodes.",
+      "source_chunk_ids": ["V1_Ch12_T024"],
+      "supporting_quote": "Bilateral, symmetrical hilar, and paratracheal lymphadenopathy"
+    },
+    {
+      "section": "finding",
+      "bullet": "Sarcoid eggshell rare; icing sugar pattern described.",
+      "source_chunk_ids": ["V1_Ch12_T024"],
+      "supporting_quote": "calcified lymph nodes rarely in eggshell pattern; may even be relatively light with homogeneous representation, the so-called “icing sugar” pattern"
+    },
+    {
+      "section": "cutoff_staging",
+      "bullet": "Silicosis eggshell calcification 3–6%.",
+      "source_chunk_ids": ["V1_Ch12_T024"],
+      "supporting_quote": "History of silica-exposure; “eggshell calcification” pattern seen in 3–6%"
+    },
+    {
+      "section": "cutoff_staging",
+      "bullet": "Treated lymphoma calcification: 1–9 years following treatment.",
+      "source_chunk_ids": ["V1_Ch12_T024"],
+      "supporting_quote": "Treated lymphoma | Usually 1–9 years following treatment"
+    },
+    {
+      "section": "differential",
+      "bullet": "Calcified metastases: osteosarcoma, chondrosarcoma, mucinous colorectal, ovarian.",
+      "source_chunk_ids": ["V1_Ch12_T024"],
+      "supporting_quote": "Include osteosarcoma, chondrosarcoma, mucinous colorectal, and ovarian cancer"
+    },
+    {
+      "section": "differential",
+      "bullet": "Amyloidosis: third most common thoracic manifestation; punctate/diffuse/eggshell calcification.",
+      "source_chunk_ids": ["V1_Ch12_T024"],
+      "supporting_quote": "Third most common thoracic manifestation of amyloidosis after airway disease and nodular parenchymal disease"
+    },
+    {
+      "section": "pitfall",
+      "bullet": "Granulomatous calcifications often complete rather than focal.",
+      "source_chunk_ids": ["V1_Ch12_T024"],
+      "supporting_quote": "Usually tuberculosis or histoplasmosis; calcifications often complete rather than focal"
+    },
+    {
+      "section": "pitfall",
+      "bullet": "Enhancement alone nonspecific; almost all lymphadenopathy enhances.",
+      "source_chunk_ids": ["V1_Ch12_C0025"],
+      "supporting_quote": "Almost all conditions resulting in lymphadenopathy cause some degree of postcontrast enhancement"
+    },
+    {
+      "section": "management",
+      "bullet": "Classify nodes by postcontrast enhancement pattern.",
+      "source_chunk_ids": ["V1_Ch12_C0025"],
+      "supporting_quote": "cause some degree of postcontrast enhancement"
+    },
+    {
+      "section": "viva",
+      "bullet": "Kaposi nodes hyperenhance with flame-shaped perilymphatic opacities.",
+      "source_chunk_ids": ["V1_Ch12_T022"],
+      "supporting_quote": "Flame-shaped nodular opacities with perilymphatic and peribronchovascular distribution; hyperenhancing lymphadenopathy"
+    }
+  ],
+  "flashcards": [
+    {
+      "card_type": "seq_ddx",
+      "front": "Hyperenhancing thoracic lymphadenopathy — differential?",
+      "back": "Hypervascular mets (papillary thyroid, renal cell, neuroendocrine, melanoma); Kaposi sarcoma; Castleman disease (hyaline vascular intense homogeneous).",
+      "source_chunk_ids": ["V1_Ch12_C0025", "V1_Ch12_T022"]
+    },
+    {
+      "card_type": "cutoff",
+      "front": "Silicosis eggshell calcification — reported frequency?",
+      "back": "3–6%.",
+      "source_chunk_ids": ["V1_Ch12_T024"]
+    },
+    {
+      "card_type": "cutoff",
+      "front": "Calcified thoracic nodes after treated lymphoma — typical interval?",
+      "back": "Usually 1–9 years following treatment.",
+      "source_chunk_ids": ["V1_Ch12_T024"]
+    },
+    {
+      "card_type": "seq_ddx",
+      "front": "Low-attenuation thoracic lymphadenopathy — mechanism and causes?",
+      "back": "Necrosis or cystic degeneration; squamous mets (lung, testicular, ovarian), mycobacterial/fungal infection, Whipple (35–50% lung); lymphoma rare.",
+      "source_chunk_ids": ["V1_Ch12_C0026", "V1_Ch12_T023"]
+    }
+  ],
+  "entities": {
+    "diseases": [
+      "Tuberculosis",
+      "Fungal infection",
+      "Histoplasmosis",
+      "Sarcoidosis",
+      "Silicosis",
+      "Amyloidosis",
+      "Castleman disease",
+      "Kaposi sarcoma",
+      "Lymphoma",
+      "Whipple disease",
+      "Papillary thyroid carcinoma",
+      "Renal cell carcinoma",
+      "Neuroendocrine tumor",
+      "Melanoma",
+      "Osteosarcoma",
+      "Chondrosarcoma",
+      "Mucinous colorectal cancer",
+      "Ovarian cancer",
+      "Testicular tumor"
+    ],
+    "signs": [
+      "Hyperenhancing lymphadenopathy",
+      "Low-attenuation lymphadenopathy",
+      "Eggshell calcification",
+      "Icing sugar pattern",
+      "Flame-shaped nodular opacities",
+      "Perilymphatic and peribronchovascular distribution",
+      "Intense homogeneous enhancement"
+    ],
+    "modalities": [
+      "Contrast-enhanced CT"
+    ],
+    "lexicons_staging": []
+  },
+  "skipped_fluff_summary": "Removed table headers/boilerplate and generic narrative transitions; retained only pattern-based differentials, named signs, and numeric cutoffs. No staging, contraindications, or management algorithms are present in the supplied chunks."
+}

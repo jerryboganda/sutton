@@ -1,0 +1,20 @@
+﻿# Dependencies / build output
+node_modules/
+.venv/
+.next/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.tsbuildinfo
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Copyrighted source material and derived textbook content (never publish)
+*.epub
+data/
+
+# Local-only
+.impeccable/

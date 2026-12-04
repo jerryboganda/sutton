@@ -1,0 +1,294 @@
+{
+  "topic_title": "Paravertebral Mediastinal Masses: Differential Diagnosis",
+  "exam_tier": 1,
+  "core_pattern": "Paravertebral mass differential: peripheral nerve sheath tumor most common; use foramen involvement, shape, enhancement/T2, CSF connection, and bone change.",
+  "modality_of_choice": "Not specified in this section; contrast enhancement, T1-weighted images, T2 signal intensity, and CSF attenuation are described.",
+  "key_imaging_findings": [
+    "Paravertebral compartment: thoracic inlet above, diaphragm below.",
+    "Anterior boundary: posterior boundaries of the visceral compartment.",
+    "Posterolateral boundary: vertical line at lateral transverse processes.",
+    "Compartment includes thoracic spine and paravertebral soft tissues.",
+    "Common categories: neurogenic neoplasms, non-neurogenic tumors, miscellaneous lesions.",
+    "Peripheral nerve sheath tumor: most common paravertebral mass.",
+    "Subtypes: schwannoma, neurofibroma, malignant peripheral nerve sheath tumor.",
+    "Dumbbell/hourglass configuration with intervertebral neural foramen involvement.",
+    "Sympathetic ganglion tumors: less common neurogenic tumors.",
+    "Subtypes: ganglioneuroma, ganglioneuroblastoma, neuroblastoma.",
+    "Sympathetic tumors: more fusiform than round; more vertical than peripheral nerve sheath tumors.",
+    "Paraganglioma: rare chromaffin-cell neurogenic tumor.",
+    "Paraganglioma: great vessels/heart base (aortopulmonary) and paravertebral sympathetic chain.",
+    "Paraganglioma: intense contrast enhancement and very high T2 signal.",
+    "Paraganglioma: salt-and-pepper appearance on T1-weighted images.",
+    "Neuroenteric cyst: rare foregut duplication cyst subtype.",
+    "Neuroenteric cyst: often fibrous or CSF-containing intradural extramedullary connection.",
+    "Neuroenteric cyst: well-circumscribed paravertebral mediastinal mass, similar to other foregut duplication cysts.",
+    "Meningocele: well-marginated; associated with neurofibromatosis type 1.",
+    "Meningocele: smooth, well-corticated pressure erosion and vertebral/rib scalloping.",
+    "Meningocele: direct CSF-space relation, internal CSF attenuation/signal.",
+    "Extramedullary hematopoiesis: rare paravertebral bone marrow expansion in the setting of severe anemia.",
+    "Extramedullary hematopoiesis: multiple, bilateral, lobulated paravertebral masses.",
+    "Paraspinal abscess: bacterial, fungal, or tuberculous cause most common."
+  ],
+  "top_differentials": [
+    "Peripheral nerve sheath tumors (schwannoma, neurofibroma, malignant peripheral nerve sheath tumor)",
+    "Sympathetic ganglion tumors (ganglioneuroma, ganglioneuroblastoma, neuroblastoma)",
+    "Paragangliomas",
+    "Neuroenteric cysts",
+    "Meningoceles",
+    "Extramedullary hematopoiesis",
+    "Paraspinal abscess"
+  ],
+  "cutoffs_and_staging": [
+    "No numeric cutoffs or staging criteria are specified in this section."
+  ],
+  "pitfalls_and_contraindications": [
+    "Neurogenic neoplasms are a major category; non-neurogenic lesions also occur.",
+    "Sympathetic ganglion tumors are less common neurogenic tumors.",
+    "Paraganglioma is rare despite intense enhancement and very high T2 signal.",
+    "Neuroenteric cyst: often fibrous or CSF-containing connection; meningocele: direct CSF-space relation.",
+    "Extramedullary hematopoiesis: multiple, bilateral, lobulated masses in the setting of severe anemia.",
+    "Contraindications: Not specified in this section."
+  ],
+  "next_best_step": "Not specified in this section; source cross-refers to Chapter 13 for detailed mediastinal pathology.",
+  "toacs_viva_script": "Examiner: Define the paravertebral mediastinal compartment. Candidate: Thoracic inlet above, diaphragm below, visceral compartment anteriorly, vertical line at transverse processes posterolaterally. Examiner: Most common mass? Candidate: Peripheral nerve sheath tumor. Examiner: Peripheral nerve sheath subtypes and sign? Candidate: Schwannoma, neurofibroma, malignant peripheral nerve sheath tumor; dumbbell or hourglass when involving an intervertebral neural foramen. Examiner: How do sympathetic ganglion tumors differ? Candidate: Less common; ganglioneuroma, ganglioneuroblastoma, neuroblastoma; more fusiform and more vertical than peripheral nerve sheath tumors. Examiner: Paraganglioma clues? Candidate: Rare chromaffin-cell tumor; intense enhancement, very high T2, salt-and-pepper T1; aortopulmonary and paravertebral sympathetic chain. Examiner: Neuroenteric cyst? Candidate: Rare foregut duplication cyst; well-circumscribed; often fibrous or CSF-containing connection to the intradural extramedullary space. Examiner: Meningocele? Candidate: Neurofibromatosis type 1 association; CSF attenuation and signal; smooth well-corticated vertebral and rib scalloping. Examiner: Extramedullary hematopoiesis? Candidate: Severe anemia; multiple, bilateral, lobulated paravertebral marrow masses. Examiner: Paraspinal abscess? Candidate: Bacterial, fungal, or tuberculous cause most common. Examiner: Staging? Candidate: Not specified in this section.",
+  "bullets_with_provenance": [
+    {
+      "section": "finding",
+      "bullet": "Paravertebral compartment: thoracic inlet above, diaphragm below.",
+      "source_chunk_ids": ["V1_Ch12_C0024"],
+      "supporting_quote": "bounded superiorly by the thoracic inlet, inferiorly by the diaphragm"
+    },
+    {
+      "section": "finding",
+      "bullet": "Anterior boundary: posterior boundaries of the visceral compartment.",
+      "source_chunk_ids": ["V1_Ch12_C0024"],
+      "supporting_quote": "anteriorly by the posterior boundaries of the visceral compartment"
+    },
+    {
+      "section": "finding",
+      "bullet": "Posterolateral boundary: vertical line at lateral transverse processes.",
+      "source_chunk_ids": ["V1_Ch12_C0024"],
+      "supporting_quote": "posterolaterally by a vertical line along the posterior margin of the chest wall"
+    },
+    {
+      "section": "finding",
+      "bullet": "Compartment includes thoracic spine and paravertebral soft tissues.",
+      "source_chunk_ids": ["V1_Ch12_C0024"],
+      "supporting_quote": "paravertebral compartment includes the thoracic spine and paravertebral soft tissues"
+    },
+    {
+      "section": "finding",
+      "bullet": "Common categories: neurogenic, non-neurogenic, and miscellaneous lesions.",
+      "source_chunk_ids": ["V1_Ch12_C0024"],
+      "supporting_quote": "most common masses are neurogenic neoplasms, non-neurogenic tumors, and a wide variety of miscellaneous lesions"
+    },
+    {
+      "section": "finding",
+      "bullet": "Non-neurogenic tumors and miscellaneous lesions also occur.",
+      "source_chunk_ids": ["V1_Ch12_C0024"],
+      "supporting_quote": "non-neurogenic tumors, and a wide variety of miscellaneous lesions"
+    },
+    {
+      "section": "differential",
+      "bullet": "Peripheral nerve sheath tumor: most common paravertebral mass.",
+      "source_chunk_ids": ["V1_Ch12_T021"],
+      "supporting_quote": "Most common paravertebral mass; include schwannoma"
+    },
+    {
+      "section": "differential",
+      "bullet": "PNST subtypes: schwannoma, neurofibroma, malignant peripheral nerve sheath tumor.",
+      "source_chunk_ids": ["V1_Ch12_T021"],
+      "supporting_quote": "include schwannoma, neurofibroma, and malignant peripheral nerve sheath tumor"
+    },
+    {
+      "section": "finding",
+      "bullet": "Dumbbell/hourglass configuration with intervertebral neural foramen involvement.",
+      "source_chunk_ids": ["V1_Ch12_T021"],
+      "supporting_quote": "“dumbbell” or “hourglass” configuration when involving an intervertebral neural foramen"
+    },
+    {
+      "section": "differential",
+      "bullet": "Sympathetic ganglion tumors: less common neurogenic tumors.",
+      "source_chunk_ids": ["V1_Ch12_T021"],
+      "supporting_quote": "Less common neurogenic tumors; include ganglioneuroma"
+    },
+    {
+      "section": "differential",
+      "bullet": "Sympathetic subtypes: ganglioneuroma, ganglioneuroblastoma, neuroblastoma.",
+      "source_chunk_ids": ["V1_Ch12_T021"],
+      "supporting_quote": "include ganglioneuroma, ganglioneuroblastoma, and neuroblastoma; more fusiform"
+    },
+    {
+      "section": "finding",
+      "bullet": "Sympathetic tumors: more fusiform than round; more vertical than peripheral nerve sheath tumors.",
+      "source_chunk_ids": ["V1_Ch12_T021"],
+      "supporting_quote": "more fusiform than round and more vertical in orientation than peripheral nerve sheath tumors"
+    },
+    {
+      "section": "differential",
+      "bullet": "Paraganglioma: rare chromaffin-cell neurogenic tumor.",
+      "source_chunk_ids": ["V1_Ch12_T021"],
+      "supporting_quote": "Rare neurogenic tumors of chromaffin cell origin"
+    },
+    {
+      "section": "differential",
+      "bullet": "Paraganglioma: great vessels/heart base (aortopulmonary) and paravertebral sympathetic chain.",
+      "source_chunk_ids": ["V1_Ch12_T021"],
+      "supporting_quote": "along the great vessels and base of the heart (aortopulmonary paraganglia) and along the sympathetic chain in the paravertebral mediastinum"
+    },
+    {
+      "section": "finding",
+      "bullet": "Paraganglioma: intense enhancement and very high T2 signal.",
+      "source_chunk_ids": ["V1_Ch12_T021"],
+      "supporting_quote": "intense contrast enhancement, very high T2 signal intensity"
+    },
+    {
+      "section": "finding",
+      "bullet": "Paraganglioma: salt-and-pepper appearance on T1-weighted images.",
+      "source_chunk_ids": ["V1_Ch12_T021"],
+      "supporting_quote": "“salt and pepper” appearance on T1-weighted images"
+    },
+    {
+      "section": "differential",
+      "bullet": "Neuroenteric cyst: rare foregut duplication cyst subtype.",
+      "source_chunk_ids": ["V1_Ch12_T021"],
+      "supporting_quote": "Rare subtype of foregut duplication cyst"
+    },
+    {
+      "section": "finding",
+      "bullet": "Neuroenteric cyst: often fibrous or CSF-containing intradural extramedullary connection.",
+      "source_chunk_ids": ["V1_Ch12_T021"],
+      "supporting_quote": "often have a fibrous or CSF-containing connection to the intradural extramedullary space"
+    },
+    {
+      "section": "finding",
+      "bullet": "Neuroenteric cyst: well-circumscribed paravertebral mediastinal mass, similar to other foregut duplication cysts.",
+      "source_chunk_ids": ["V1_Ch12_T021"],
+      "supporting_quote": "well-circumscribed paravertebral mediastinal masses, similar to that of other foregut duplication cysts"
+    },
+    {
+      "section": "differential",
+      "bullet": "Meningocele: well-marginated; associated with neurofibromatosis type 1.",
+      "source_chunk_ids": ["V1_Ch12_T021"],
+      "supporting_quote": "Associated with neurofibromatosis type 1; well-marginated paravertebral mediastinal masses"
+    },
+    {
+      "section": "finding",
+      "bullet": "Meningocele: smooth, well-corticated pressure erosion and vertebral/rib scalloping.",
+      "source_chunk_ids": ["V1_Ch12_T021"],
+      "supporting_quote": "smooth, well-corticated pressure erosion, and scalloping of the adjacent vertebrae and ribs"
+    },
+    {
+      "section": "finding",
+      "bullet": "Meningocele: direct CSF-space relation, internal CSF attenuation/signal.",
+      "source_chunk_ids": ["V1_Ch12_T021"],
+      "supporting_quote": "direct relation to the CSF space, internal CSF attenuation, and signal intensity"
+    },
+    {
+      "section": "differential",
+      "bullet": "Extramedullary hematopoiesis: rare paravertebral bone marrow expansion in the setting of severe anemia.",
+      "source_chunk_ids": ["V1_Ch12_T021"],
+      "supporting_quote": "Rare and represents paravertebral bone marrow expansion in the setting of severe anemia"
+    },
+    {
+      "section": "finding",
+      "bullet": "Extramedullary hematopoiesis: multiple, bilateral, lobulated paravertebral masses.",
+      "source_chunk_ids": ["V1_Ch12_T021"],
+      "supporting_quote": "severe anemia; multiple, bilateral, lobulated paravertebral masses"
+    },
+    {
+      "section": "differential",
+      "bullet": "Paraspinal abscess: bacterial, fungal, or tuberculous cause most common.",
+      "source_chunk_ids": ["V1_Ch12_T021"],
+      "supporting_quote": "Bacterial, fungal, or tuberculous cause most common"
+    },
+    {
+      "section": "pitfall",
+      "bullet": "Neurogenic neoplasms are a major category; non-neurogenic lesions also occur.",
+      "source_chunk_ids": ["V1_Ch12_C0024"],
+      "supporting_quote": "most common masses are neurogenic neoplasms, non-neurogenic tumors, and a wide variety of miscellaneous lesions"
+    },
+    {
+      "section": "pitfall",
+      "bullet": "Sympathetic ganglion tumors are less common neurogenic tumors.",
+      "source_chunk_ids": ["V1_Ch12_T021"],
+      "supporting_quote": "Less common neurogenic tumors; include ganglioneuroma"
+    },
+    {
+      "section": "management",
+      "bullet": "Source cross-refers to Chapter 13 for detailed mediastinal pathology.",
+      "source_chunk_ids": ["V1_Ch12_C0024"],
+      "supporting_quote": "See Chapter 13 for a more detailed discussion of the mediastinum"
+    },
+    {
+      "section": "viva",
+      "bullet": "Dumbbell/hourglass paravertebral mass suggests neural foramen involvement.",
+      "source_chunk_ids": ["V1_Ch12_T021"],
+      "supporting_quote": "“dumbbell” or “hourglass” configuration when involving an intervertebral neural foramen"
+    }
+  ],
+  "flashcards": [
+    {
+      "card_type": "seq_ddx",
+      "front": "Most common paravertebral mediastinal mass, and its subtypes?",
+      "back": "Peripheral nerve sheath tumor—most common; schwannoma, neurofibroma, malignant peripheral nerve sheath tumor.",
+      "source_chunk_ids": ["V1_Ch12_T021"]
+    },
+    {
+      "card_type": "sign",
+      "front": "Which paravertebral mass shows a dumbbell or hourglass configuration?",
+      "back": "Peripheral nerve sheath tumor involving an intervertebral neural foramen.",
+      "source_chunk_ids": ["V1_Ch12_T021"]
+    },
+    {
+      "card_type": "sign",
+      "front": "Paraganglioma: enhancement and T1/T2 characteristics?",
+      "back": "Intense contrast enhancement; very high T2 signal; salt-and-pepper appearance on T1.",
+      "source_chunk_ids": ["V1_Ch12_T021"]
+    },
+    {
+      "card_type": "seq_ddx",
+      "front": "Multiple bilateral lobulated paravertebral masses with severe anemia?",
+      "back": "Extramedullary hematopoiesis—paravertebral bone marrow expansion.",
+      "source_chunk_ids": ["V1_Ch12_T021"]
+    }
+  ],
+  "entities": {
+    "diseases": [
+      "Peripheral nerve sheath tumor",
+      "Schwannoma",
+      "Neurofibroma",
+      "Malignant peripheral nerve sheath tumor",
+      "Ganglioneuroma",
+      "Ganglioneuroblastoma",
+      "Neuroblastoma",
+      "Paraganglioma",
+      "Neuroenteric cyst",
+      "Meningocele",
+      "Extramedullary hematopoiesis",
+      "Paraspinal abscess",
+      "Neurofibromatosis type 1",
+      "Severe anemia"
+    ],
+    "signs": [
+      "Dumbbell configuration",
+      "Hourglass configuration",
+      "Fusiform vertical orientation",
+      "Salt-and-pepper appearance",
+      "Intense contrast enhancement",
+      "Very high T2 signal intensity",
+      "CSF attenuation",
+      "CSF signal intensity",
+      "Well-corticated pressure erosion",
+      "Vertebral and rib scalloping",
+      "Multiple bilateral lobulated paravertebral masses"
+    ],
+    "modalities": [
+      "T1-weighted images",
+      "T2 signal intensity",
+      "Contrast enhancement"
+    ],
+    "lexicons_staging": []
+  },
+  "skipped_fluff_summary": "Removed table captions, generic chapter cross-reference padding, and duplicate compartment-boundary narrative; retained only imaging discriminators. No staging, numeric cutoffs, contraindications, or management algorithms are present in the supplied chunks."
+}

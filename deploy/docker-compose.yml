@@ -1,0 +1,52 @@
+services:
+  sutton-api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    container_name: sutton-api
+    restart: unless-stopped
+    environment:
+      SUTTON_DATA_ROOT: /data
+      SUTTON_KB_DB: /data/sutton_kb.db
+      SUTTON_USERS_DB: /data/users/sutton_users.db
+      SUTTON_MEDIA_ROOT: /data/media
+      SUTTON_SECRET_KEY: ${SUTTON_SECRET_KEY:?set in .env}
+      SUTTON_COOKIE_SECURE: "1"
+      SUTTON_X_ACCEL: "1"
+    volumes:
+      - /opt/sutton/data:/data
+    networks:
+      - sutton-internal
+
+  sutton-web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    container_name: sutton-web
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://sutton-api:8000
+    depends_on:
+      - sutton-api
+    networks:
+      - sutton-internal
+
+  sutton-nginx:
+    image: nginx:1.27-alpine
+    container_name: sutton-edge
+    restart: unless-stopped
+    depends_on:
+      - sutton-api
+      - sutton-web
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - /opt/sutton/data/media:/data/media:ro
+    networks:
+      - sutton-internal
+      - polytronx-edge
+
+networks:
+  sutton-internal:
+    driver: bridge
+  polytronx-edge:
+    external: true

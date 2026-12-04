@@ -1,0 +1,212 @@
+{
+  "topic_title": "Pediatric Congenital Heart Disease: Role of Advanced Imaging",
+  "exam_tier": 1,
+  "core_pattern": "CHD diagnosed by clinical assessment, echocardiography and neonatal chest radiograph; ECG-gated cardiac CT or MRI added for pre- and post-surgical anatomy and function.",
+  "modality_of_choice": "Echocardiography and plain chest radiography first-line; ECG-gated cardiac CT or cardiac MRI for advanced anatomic and functional assessment.",
+  "key_imaging_findings": [
+    "Radiograph: cardiac position and shape.",
+    "Radiograph: sidedness of the aortic arch.",
+    "Radiograph: lung volumes and pulmonary edema/fluid overload.",
+    "Cardiac CT: precise anatomy, vessel/shunt patency, cardiac function.",
+    "CT phases: precontrast, ECG-gated arterial, optional delayed.",
+    "Precontrast CT shows prior surgical repair and cardiac valves.",
+    "ACHD: MRI and CT more appropriate than invasive angiography or scintigraphy."
+  ],
+  "top_differentials": [
+    "Disease-specific differentials: not specified in this section.",
+    "Test selection in ACHD: cardiac MRI and cardiac CT more appropriate than invasive coronary angiography.",
+    "Test selection in ACHD: cardiac MRI and cardiac CT more appropriate than nuclear scintigraphy."
+  ],
+  "cutoffs_and_staging": [
+    "Safe cardiac CT requires adequate renal function: GFR >30.",
+    "Contrast opacification of small cardiac vessels needs adequate IV access size.",
+    "Ideal for CT: normal heart rate and regular cardiac rhythm.",
+    "ACR 2020 (ACHD): cardiac MRI and CT more appropriate than invasive coronary angiography/nuclear scintigraphy.",
+    "Staging criteria (TNM/FIGO/RADS): not specified in this section."
+  ],
+  "pitfalls_and_contraindications": [
+    "CT speed and spatial resolution trade off against radiation exposure.",
+    "Rapid or irregular rhythms degrade image quality; arrhythmia rejection and reconstruction help.",
+    "Renal function must be adequate (GFR >30) before contrast cardiac CT.",
+    "Claustrophobia or non-MRI-compatible metallic implants favor CT over MRI.",
+    "Tailor protocols per patient: ALARA for CT, optimize MRI scan times.",
+    "Explicit absolute contraindication list: not specified in this section."
+  ],
+  "next_best_step": "Neonatal CHD: clinical assessment, echocardiography and plain chest radiograph first; add ECG-gated cardiac CT or MRI when pre- or post-surgical anatomy/function is the question, tailoring the protocol (ALARA for CT).",
+  "toacs_viva_script": "Examiner: How is CHD first imaged? Candidate: Prenatal or early postnatal clinical assessment and echocardiography; neonatal chest radiograph adds classic signs. Examiner: What does the radiograph tell you? Candidate: Cardiac position and shape, aortic arch sidedness, lung volumes, pulmonary edema or fluid overload. Examiner: Why advanced imaging? Candidate: More adults survive staged surgery, so CT and MRI complement echo for pre- and post-surgical anatomy and function. Examiner: Which is more appropriate in ACHD? Candidate: ACR 2020 rates cardiac MRI and cardiac CT above invasive coronary angiography and nuclear scintigraphy. Examiner: Cardiac CT protocol? Candidate: Precontrast scan for prior repair and valves, then prospective or retrospective ECG-gated arterial phase, optional delayed phase. Examiner: Prerequisites and pitfalls? Candidate: GFR >30 and adequate IV access for contrast; normal rate and regular rhythm ideal; arrhythmia rejection, parameter modification and reconstruction troubleshoot. Examiner: Main drawback? Candidate: Radiation exposure; apply ALARA. CT also suits claustrophobia or non-MRI-compatible implants because it is faster.",
+  "bullets_with_provenance": [
+    {
+      "section": "modality",
+      "bullet": "CHD often diagnosed prenatally/postnatally by clinical assessment and echocardiography.",
+      "source_chunk_ids": ["V2_Ch82_C0005"],
+      "supporting_quote": "largely through clinical assessment and echocardiography"
+    },
+    {
+      "section": "modality",
+      "bullet": "Plain chest radiograph is useful in early neonatal CHD assessment.",
+      "source_chunk_ids": ["V2_Ch82_C0005"],
+      "supporting_quote": "Plain chest radiography in early neonatal life can also be useful"
+    },
+    {
+      "section": "finding",
+      "bullet": "Radiograph assesses cardiac position, shape, arch sidedness, lung volumes.",
+      "source_chunk_ids": ["V2_Ch82_C0005"],
+      "supporting_quote": "assess cardiac position and shape, sidedness of the aortic arch, lung volumes"
+    },
+    {
+      "section": "finding",
+      "bullet": "Radiograph detects pulmonary edema and other fluid overload signs.",
+      "source_chunk_ids": ["V2_Ch82_C0005"],
+      "supporting_quote": "the presence of pulmonary edema or other signs of fluid overload"
+    },
+    {
+      "section": "modality",
+      "bullet": "More adults surviving CHD surgery make advanced pre/post-surgical imaging critical.",
+      "source_chunk_ids": ["V2_Ch82_C0005"],
+      "supporting_quote": "advanced imaging beyond conventional echocardiography and plain radiography has also become critically important"
+    },
+    {
+      "section": "modality",
+      "bullet": "ECG-gated CT and MRI are noninvasive complementary anatomic and functional tools.",
+      "source_chunk_ids": ["V2_Ch82_C0005"],
+      "supporting_quote": "valuable complementary tools for anatomic and functional assessment of CHD"
+    },
+    {
+      "section": "cutoff_staging",
+      "bullet": "ACR 2020: cardiac MRI and CT more appropriate than angiography or scintigraphy in ACHD.",
+      "source_chunk_ids": ["V2_Ch82_C0005"],
+      "supporting_quote": "considers both cardiac MRI and cardiac CT more appropriate diagnostic tests"
+    },
+    {
+      "section": "cutoff_staging",
+      "bullet": "ACR 2020: invasive coronary angiography and nuclear scintigraphy less appropriate in ACHD.",
+      "source_chunk_ids": ["V2_Ch82_C0005"],
+      "supporting_quote": "compared with invasive coronary angiography and nuclear scintigraphy"
+    },
+    {
+      "section": "management",
+      "bullet": "Tailor acquisition protocols per patient; minimize CT dose per ALARA.",
+      "source_chunk_ids": ["V2_Ch82_C0005"],
+      "supporting_quote": "image acquisition protocols often need to be tailored on an individual patient level"
+    },
+    {
+      "section": "finding",
+      "bullet": "Cardiac CT delineates anatomy, vessel/shunt patency and cardiac function.",
+      "source_chunk_ids": ["V2_Ch82_C0006"],
+      "supporting_quote": "precise anatomic delineation, evaluation of vessel/shunt patency, and assessment of cardiac function"
+    },
+    {
+      "section": "finding",
+      "bullet": "CT protocol: precontrast, ECG-gated arterial phase, optional delayed phase.",
+      "source_chunk_ids": ["V2_Ch82_C0006"],
+      "supporting_quote": "A standard image acquisition protocol begins with a precontrast scan"
+    },
+    {
+      "section": "finding",
+      "bullet": "Precontrast CT identifies prior surgical repair and cardiac valves.",
+      "source_chunk_ids": ["V2_Ch82_C0006"],
+      "supporting_quote": "particularly helpful in identifying prior surgical repair and cardiac valves"
+    },
+    {
+      "section": "cutoff_staging",
+      "bullet": "Adequate renal function for cardiac CT means GFR >30.",
+      "source_chunk_ids": ["V2_Ch82_C0006"],
+      "supporting_quote": "include adequate renal function (GFR >30)"
+    },
+    {
+      "section": "pitfall",
+      "bullet": "Adequate-size IV access is needed to opacify small cardiac vessels.",
+      "source_chunk_ids": ["V2_Ch82_C0006"],
+      "supporting_quote": "intravenous access of the appropriate size to achieve a contrast injection rate"
+    },
+    {
+      "section": "pitfall",
+      "bullet": "Normal rate and regular rhythm are ideal for image quality and dose.",
+      "source_chunk_ids": ["V2_Ch82_C0006"],
+      "supporting_quote": "A normal heart rate and regular cardiac rhythm are ideal"
+    },
+    {
+      "section": "pitfall",
+      "bullet": "Arrhythmia rejection, modified acquisition parameters and reconstruction troubleshoot irregular rhythms.",
+      "source_chunk_ids": ["V2_Ch82_C0006"],
+      "supporting_quote": "postacquisition image reconstruction can be used for troubleshooting"
+    },
+    {
+      "section": "modality",
+      "bullet": "CT gives isotropic multiplanar reconstruction and excellent spatial resolution.",
+      "source_chunk_ids": ["V2_Ch82_C0006"],
+      "supporting_quote": "isotropic multiplanar image reconstruction, excellent spatial resolution"
+    },
+    {
+      "section": "management",
+      "bullet": "CT suits claustrophobia or non-MRI-compatible metallic implants; faster than MRI.",
+      "source_chunk_ids": ["V2_Ch82_C0006"],
+      "supporting_quote": "patients with claustrophobia or with non-MRI compatible metallic implants"
+    },
+    {
+      "section": "pitfall",
+      "bullet": "CT advantages come at the expense of radiation exposure.",
+      "source_chunk_ids": ["V2_Ch82_C0006"],
+      "supporting_quote": "These advantages come at the expense of radiation exposure"
+    },
+    {
+      "section": "viva",
+      "bullet": "CHD patients undergo sequential/staged interventions and live into adulthood.",
+      "source_chunk_ids": ["V2_Ch82_C0005"],
+      "supporting_quote": "particularly as these patients undergo sequentially or staged therapeutic interventions"
+    }
+  ],
+  "flashcards": [
+    {
+      "card_type": "cutoff",
+      "front": "Cardiac CT in CHD — minimum renal function for safe contrast?",
+      "back": "GFR >30.",
+      "source_chunk_ids": ["V2_Ch82_C0006"]
+    },
+    {
+      "card_type": "seq_ddx",
+      "front": "Neonatal CHD — first-line imaging pathway before advanced imaging?",
+      "back": "Clinical assessment plus echocardiography; plain chest radiograph in early neonatal life; CT/MRI reserved for advanced pre- and post-surgical questions.",
+      "source_chunk_ids": ["V2_Ch82_C0005"]
+    },
+    {
+      "card_type": "sign",
+      "front": "Chest radiograph in CHD — four things to report?",
+      "back": "Cardiac position and shape; aortic arch sidedness; lung volumes; pulmonary edema/fluid overload.",
+      "source_chunk_ids": ["V2_Ch82_C0005"]
+    },
+    {
+      "card_type": "physics_safety",
+      "front": "Main safety trade-off of ECG-gated cardiac CT in CHD?",
+      "back": "Radiation exposure; apply ALARA and dose-reduction strategies, though per-scan doses have improved.",
+      "source_chunk_ids": ["V2_Ch82_C0005", "V2_Ch82_C0006"]
+    }
+  ],
+  "entities": {
+    "diseases": [
+      "Congenital heart disease (CHD)",
+      "Adult congenital heart disease (ACHD)",
+      "Pulmonary edema"
+    ],
+    "signs": [
+      "Cardiac position and shape",
+      "Aortic arch sidedness",
+      "Pulmonary edema",
+      "Fluid overload",
+      "Vessel/shunt patency"
+    ],
+    "modalities": [
+      "Echocardiography",
+      "Plain chest radiography",
+      "ECG-gated cardiac CT",
+      "Cardiac MRI",
+      "Invasive coronary angiography",
+      "Nuclear scintigraphy"
+    ],
+    "lexicons_staging": [
+      "ACR 2020 Appropriateness Criteria",
+      "ALARA principle"
+    ]
+  },
+  "skipped_fluff_summary": "Removed citation markers, generic narrative transitions and epidemiology padding; retained only modality selection, CT protocol, prerequisites, pitfalls and the ACR 2020 appropriateness comparison. No disease-specific differential list, TNM/FIGO staging or explicit contraindication list appears in these chunks."
+}

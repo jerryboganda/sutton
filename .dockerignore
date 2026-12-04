@@ -1,0 +1,11 @@
+.git
+.pytest_cache
+data
+pipeline
+*.epub
+*.json
+app/backend/.venv
+app/backend/__pycache__
+app/backend/tests
+app/web/node_modules
+app/web/.next

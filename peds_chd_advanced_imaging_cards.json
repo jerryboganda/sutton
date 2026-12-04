@@ -1,0 +1,288 @@
+{
+  "topic_title": "Pediatric Congenital Heart Disease: Role of Advanced Imaging (Cardiac MRI vs CT)",
+  "exam_tier": 1,
+  "core_pattern": "CHD advanced imaging: cardiac MRI for function, volumes, mass, and fibrosis; CT when metal, claustrophobia, coronaries, or re-do sternotomy dominate.",
+  "modality_of_choice": "Cardiac MRI is the technique of choice for myocardial mass, ventricular volumes, ejection fraction, and myocardial fibrosis; CT versus MRI is decided by the primary clinical question.",
+  "key_imaging_findings": [
+    "Cardiac MRI: excellent soft-tissue resolution and precise anatomic delineation.",
+    "Dynamic qualitative and quantitative cardiac function assessment.",
+    "No ionizing radiation and no iodinated contrast media.",
+    "Gadolinium MR angiogram evaluates vessel and shunt patency.",
+    "Technique of choice: myocardial mass, ventricular volumes, ejection fraction, fibrosis.",
+    "Advanced tools: 4D flow, T1/T2 mapping, free-breathing, arrhythmia rejection, strain.",
+    "Useful sequences: SSFP cine and black-blood double inversion recovery.",
+    "Delayed inversion recovery sequences evaluate late gadolinium enhancement (LGE).",
+    "Also MR angiography and velocity-encoded phase-contrast cine sequences.",
+    "No single standard protocol; sequences tailored to the individual patient.",
+    "Prior-surgery metallic implants cause significant image artifacts."
+  ],
+  "top_differentials": [
+    "CT favored: indwelling metallic implants or devices, especially if not MRI safe",
+    "CT favored: claustrophobia",
+    "CT favored: coronary assessment (anomalies and/or preoperative clearance)",
+    "CT favored: planned re-do sternotomy",
+    "MRI favored: concern for repeated radiation exposure",
+    "MRI favored: flow or ventricular volume quantification",
+    "MRI favored: myocardial perfusion at rest and stress",
+    "MRI favored: myocardial fibrosis/scar assessment"
+  ],
+  "cutoffs_and_staging": [
+    "Adequate renal function required for cardiac MRI: GFR >30.",
+    "Patient must sustain breath holds and lie flat for a prolonged period.",
+    "Normal heart rate and regular cardiac rhythm ideal for optimal image quality.",
+    "2018 ACC/AHA ACHD guidelines recommend cardiac MR imaging for a variety of CHDs.",
+    "No CHD staging criteria are specified in this section."
+  ],
+  "pitfalls_and_contraindications": [
+    "Pacemaker-dependent patients have traditionally not been subjected to MRI.",
+    "Reason: concerns for pacemaker malfunction; practice is evolving.",
+    "Metallic implants from prior surgery cause significant image artifacts.",
+    "Major limitations: long scan times and claustrophobia.",
+    "No single standard cardiac MRI protocol; tailor sequences to the question.",
+    "Breath-hold and flat-position tolerance required; renal function must exceed GFR 30."
+  ],
+  "next_best_step": "Hold a balanced multidisciplinary discussion (cardiac radiologist, CHD cardiologist, interventional cardiologist, electrophysiologist, cardiac surgeon) and choose CT or MRI based on the primary clinical question (Table 82.2).",
+  "toacs_viva_script": "Examiner: Why is cardiac MRI so widely used in CHD? Candidate: Excellent soft-tissue resolution, precise anatomic delineation, and dynamic qualitative and quantitative function without ionizing radiation or iodinated contrast. Examiner: What is it the technique of choice for? Candidate: Myocardial mass, ventricular volumes, ejection fraction, and myocardial fibrosis. Examiner: How is shunt patency assessed? Candidate: Intravenous gadolinium during an MR angiogram. Examiner: Name broadly useful sequences. Candidate: SSFP cine, black-blood double inversion recovery, T1/T2 weighted, MR angiography, delayed inversion recovery for LGE, velocity-encoded phase-contrast cine. Examiner: Is there a standard protocol? Candidate: No single standard protocol; sequence selection is tailored at the individual patient level. Examiner: Requirements for a high-quality study? Candidate: GFR >30, ability to sustain breath holds, ability to lie flat; normal heart rate and regular rhythm ideal. Examiner: Limitations and contraindications? Candidate: Long scan times, claustrophobia, metallic implant artifacts; pacemaker-dependent patients traditionally not subjected to MRI, though practice is evolving. Examiner: When do you choose CT? Candidate: Indwelling metallic implants or devices not MRI safe, claustrophobia, coronary assessment, planned re-do sternotomy. Examiner: When MRI? Candidate: Concern for repeated radiation exposure, flow or ventricular volume quantification, myocardial perfusion at rest and stress, myocardial fibrosis/scar assessment. Examiner: Who decides? Candidate: A balanced multidisciplinary team, centered on the primary clinical question.",
+  "bullets_with_provenance": [
+    {
+      "section": "modality",
+      "bullet": "Cardiac MRI: excellent soft-tissue resolution and precise anatomic delineation.",
+      "source_chunk_ids": ["V2_Ch82_C0007"],
+      "supporting_quote": "excellent soft-tissue resolution, precise anatomic delineation"
+    },
+    {
+      "section": "modality",
+      "bullet": "Dynamic qualitative and quantitative cardiac function assessment.",
+      "source_chunk_ids": ["V2_Ch82_C0007"],
+      "supporting_quote": "dynamic assessment of both qualitative and quantitative cardiac function"
+    },
+    {
+      "section": "modality",
+      "bullet": "No ionizing radiation and no iodinated contrast media.",
+      "source_chunk_ids": ["V2_Ch82_C0007"],
+      "supporting_quote": "without the use of ionizing radiation or iodinated contrast media"
+    },
+    {
+      "section": "modality",
+      "bullet": "Technique of choice for myocardial mass and ventricular volumes.",
+      "source_chunk_ids": ["V2_Ch82_C0007"],
+      "supporting_quote": "technique of choice for estimating myocardial mass and ventricular volumes"
+    },
+    {
+      "section": "modality",
+      "bullet": "Calculates ventricular ejection fractions and detects myocardial fibrosis.",
+      "source_chunk_ids": ["V2_Ch82_C0007"],
+      "supporting_quote": "calculating ventricular ejection fractions, and detecting the presence of myocardial fibrosis"
+    },
+    {
+      "section": "modality",
+      "bullet": "Intravenous gadolinium MR angiogram evaluates vessel and shunt patency.",
+      "source_chunk_ids": ["V2_Ch82_C0007"],
+      "supporting_quote": "evaluation of vessel, and shunt patency is possible"
+    },
+    {
+      "section": "cutoff_staging",
+      "bullet": "2018 ACC/AHA ACHD guidelines recommend cardiac MR for a variety of CHDs.",
+      "source_chunk_ids": ["V2_Ch82_C0007"],
+      "supporting_quote": "consequently recommends cardiac MR imaging for a variety of CHDs"
+    },
+    {
+      "section": "modality",
+      "bullet": "Advanced tools: 4D flow, T1/T2 mapping, free-breathing, arrhythmia rejection, strain.",
+      "source_chunk_ids": ["V2_Ch82_C0007"],
+      "supporting_quote": "4D flow, T1/T2 mapping, free-breathing acquisitions, arrhythmia rejection technology, and strain imaging"
+    },
+    {
+      "section": "finding",
+      "bullet": "Broadly useful sequences include SSFP cine and black-blood double inversion recovery.",
+      "source_chunk_ids": ["V2_Ch82_C0007"],
+      "supporting_quote": "SSFP cine sequences, “black blood” double inversion recovery sequences"
+    },
+    {
+      "section": "finding",
+      "bullet": "Delayed inversion recovery sequences evaluate late gadolinium enhancement (LGE).",
+      "source_chunk_ids": ["V2_Ch82_C0007"],
+      "supporting_quote": "delayed inversion recovery sequences to evaluate for late gadolinium enhancement (LGE)"
+    },
+    {
+      "section": "finding",
+      "bullet": "Also MR angiography and velocity-encoded phase-contrast cine sequences.",
+      "source_chunk_ids": ["V2_Ch82_C0007"],
+      "supporting_quote": "MR angiography, delayed inversion recovery sequences to evaluate for late gadolinium enhancement (LGE), and velocity-encoded phase-contrast cine sequences"
+    },
+    {
+      "section": "finding",
+      "bullet": "No single standard protocol; sequences tailored to the individual patient.",
+      "source_chunk_ids": ["V2_Ch82_C0007"],
+      "supporting_quote": "There is no single standard image acquisition protocol for cardiac MRI"
+    },
+    {
+      "section": "finding",
+      "bullet": "Sequence selection is often tailored at the individual patient level.",
+      "source_chunk_ids": ["V2_Ch82_C0007"],
+      "supporting_quote": "sequence selection is often tailored at the individual patient level"
+    },
+    {
+      "section": "cutoff_staging",
+      "bullet": "Adequate renal function is required: GFR >30.",
+      "source_chunk_ids": ["V2_Ch82_C0007"],
+      "supporting_quote": "adequate renal function (GFR >30), ability to sustain breath holds"
+    },
+    {
+      "section": "cutoff_staging",
+      "bullet": "Ability to lie flat for a prolonged period is required.",
+      "source_chunk_ids": ["V2_Ch82_C0007"],
+      "supporting_quote": "ability to lay flat for a prolonged period of time"
+    },
+    {
+      "section": "cutoff_staging",
+      "bullet": "Normal heart rate and regular rhythm ideal for optimal image quality.",
+      "source_chunk_ids": ["V2_Ch82_C0007"],
+      "supporting_quote": "a normal heart rate and regular cardiac rhythm are ideal for optimal image quality"
+    },
+    {
+      "section": "pitfall",
+      "bullet": "Major limitations: long scan times and claustrophobia.",
+      "source_chunk_ids": ["V2_Ch82_C0007"],
+      "supporting_quote": "Major limitations of cardiac MRI include long scan times, claustrophobia"
+    },
+    {
+      "section": "pitfall",
+      "bullet": "Prior-surgery metallic implants cause significant image artifacts.",
+      "source_chunk_ids": ["V2_Ch82_C0007"],
+      "supporting_quote": "significant image artifacts related to metallic implants from prior surgeries"
+    },
+    {
+      "section": "pitfall",
+      "bullet": "Pacemaker-dependent patients have traditionally not been subjected to MRI.",
+      "source_chunk_ids": ["V2_Ch82_C0007"],
+      "supporting_quote": "Pacemaker-dependent patients have traditionally not been subjected to MRI"
+    },
+    {
+      "section": "pitfall",
+      "bullet": "Practice evolving as device safety in diagnostic magnetic fields improves.",
+      "source_chunk_ids": ["V2_Ch82_C0007"],
+      "supporting_quote": "concerns for pacemaker malfunction, however, that practice is evolving"
+    },
+    {
+      "section": "differential",
+      "bullet": "CT for metallic implants/devices (esp. not MRI safe); MRI for radiation concern.",
+      "source_chunk_ids": ["V2_Ch82_T002"],
+      "supporting_quote": "Indwelling metallic implants or devices (particularly if not MRI safe) | Concern for repeated radiation exposure"
+    },
+    {
+      "section": "differential",
+      "bullet": "CT for claustrophobia; MRI for flow or ventricular volume quantification.",
+      "source_chunk_ids": ["V2_Ch82_T002"],
+      "supporting_quote": "Claustrophobia | Flow or ventricular volume quantification assessment"
+    },
+    {
+      "section": "differential",
+      "bullet": "CT for coronary assessment; MRI for myocardial perfusion at rest and stress.",
+      "source_chunk_ids": ["V2_Ch82_T002"],
+      "supporting_quote": "Coronary assessment (anomalies and/or preoperative clearance) | Myocardial perfusion at rest and stress"
+    },
+    {
+      "section": "differential",
+      "bullet": "CT for re-do sternotomy; MRI for myocardial fibrosis/scar assessment.",
+      "source_chunk_ids": ["V2_Ch82_T002"],
+      "supporting_quote": "Plan for re-do sternotomy | Myocardial fibrosis/scar assessment"
+    },
+    {
+      "section": "management",
+      "bullet": "Choice of CT or MRI: balanced multidisciplinary discussion of risks and benefits.",
+      "source_chunk_ids": ["V2_Ch82_C0008"],
+      "supporting_quote": "balanced multidisciplinary discussion of the risks and benefits"
+    },
+    {
+      "section": "management",
+      "bullet": "Team: cardiac radiologists, CHD cardiologists, interventional cardiologists, electrophysiologists, surgeons.",
+      "source_chunk_ids": ["V2_Ch82_C0008"],
+      "supporting_quote": "cardiac radiologists, pediatric/adult cardiologists specializing in CHD, interventional cardiologists, electrophysiologists, and cardiac surgeons"
+    },
+    {
+      "section": "management",
+      "bullet": "Decision centered on the primary clinical question.",
+      "source_chunk_ids": ["V2_Ch82_C0008"],
+      "supporting_quote": "should ultimately be centered around the primary clinical question"
+    },
+    {
+      "section": "differential",
+      "bullet": "Both cardiac CT and MRI offer excellent anatomic assessment in CHD.",
+      "source_chunk_ids": ["V2_Ch82_C0008"],
+      "supporting_quote": "Both cardiac CT and cardiac MRI can offer excellent anatomic assessment"
+    },
+    {
+      "section": "management",
+      "bullet": "Each modality has unique strengths; select by clinical question.",
+      "source_chunk_ids": ["V2_Ch82_C0008"],
+      "supporting_quote": "each has its own unique strengths"
+    },
+    {
+      "section": "viva",
+      "bullet": "Table 82.2 summarizes factors for choosing CT versus MRI.",
+      "source_chunk_ids": ["V2_Ch82_C0008"],
+      "supporting_quote": "summarizes key factors involved in deciding whether to choose CT or MRI"
+    }
+  ],
+  "flashcards": [
+    {
+      "card_type": "cutoff",
+      "front": "Minimum renal function for a high-quality cardiac MRI?",
+      "back": "Adequate renal function with GFR >30.",
+      "source_chunk_ids": ["V2_Ch82_C0007"]
+    },
+    {
+      "card_type": "physics_safety",
+      "front": "Why have pacemaker-dependent CHD patients traditionally not been subjected to MRI?",
+      "back": "Concerns for pacemaker malfunction; practice is evolving as device safety in diagnostic magnetic fields improves.",
+      "source_chunk_ids": ["V2_Ch82_C0007"]
+    },
+    {
+      "card_type": "seq_ddx",
+      "front": "Claustrophobia, a coronary anomaly, and a planned re-do sternotomy—CT or MRI?",
+      "back": "CT: claustrophobia, coronary assessment, re-do sternotomy, metallic implants not MRI safe. MRI: radiation concern, flow/volume, perfusion, fibrosis/scar.",
+      "source_chunk_ids": ["V2_Ch82_T002"]
+    },
+    {
+      "card_type": "sign",
+      "front": "Which MRI sequence evaluates late gadolinium enhancement (LGE)?",
+      "back": "Delayed inversion recovery sequences.",
+      "source_chunk_ids": ["V2_Ch82_C0007"]
+    }
+  ],
+  "entities": {
+    "diseases": [
+      "Congenital heart disease (CHD)",
+      "Adult congenital heart disease (ACHD)",
+      "Myocardial fibrosis",
+      "Pacemaker dependency"
+    ],
+    "signs": [
+      "Late gadolinium enhancement (LGE)",
+      "Myocardial fibrosis",
+      "Metallic implant artifact",
+      "Shunt patency"
+    ],
+    "modalities": [
+      "Cardiac MRI",
+      "Cardiac CT",
+      "MR angiogram with intravenous gadolinium",
+      "SSFP cine",
+      "Black-blood double inversion recovery",
+      "T1/T2 weighted imaging",
+      "T1/T2 mapping",
+      "4D flow",
+      "Velocity-encoded phase-contrast cine",
+      "Delayed inversion recovery",
+      "Strain imaging",
+      "Free-breathing acquisition"
+    ],
+    "lexicons_staging": [
+      "2018 ACC/AHA ACHD guidelines",
+      "Table 82.2 (CT vs MRI factors)",
+      "No CHD staging criteria in this section"
+    ]
+  },
+  "skipped_fluff_summary": "Removed the numbered guideline citation, generic narrative transitions, table caption padding, and repeated assertions that cardiac CT and MRI both give excellent anatomy; retained imaging criteria, GFR >30, patient/protocol requirements, limitations, and CT-versus-MRI selection factors. No CHD staging criteria appear in the supplied chunks."
+}
