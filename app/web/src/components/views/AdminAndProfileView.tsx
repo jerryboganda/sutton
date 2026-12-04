@@ -276,15 +276,21 @@ export function AdminAndProfileView({
           {adminLoaded && (
             <div className="space-y-2">
               <div className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)] flex items-center gap-1.5">
-                <Users className="h-3.5 w-3.5" /> Active Accounts ({usersList.length})
+                <Users className="h-3.5 w-3.5" /> Accounts ({usersList.filter((u) => u.is_active).length} active
+                {usersList.some((u) => !u.is_active) ? ` · ${usersList.filter((u) => !u.is_active).length} deactivated` : ""})
               </div>
               <div className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] text-xs">
                 {usersList.map((u) => (
                   <div key={u.user_id} className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                    <div>
+                    <div className={u.is_active ? "" : "opacity-60"}>
                       <span className="font-bold">{u.full_name}</span>
                       <span className="ml-2 text-[var(--ink-muted)]">{u.email}</span>
                       <span className="ml-2 font-mono-num uppercase text-[10px] rounded bg-[var(--surface-2)] px-1.5 py-0.5">{u.role}</span>
+                      {!u.is_active && (
+                        <span className="ml-2 font-mono-num uppercase text-[10px] rounded bg-[var(--danger-soft)] text-[var(--danger)] px-1.5 py-0.5">
+                          deactivated
+                        </span>
+                      )}
                     </div>
                     {u.user_id !== user.user_id && (
                       <button

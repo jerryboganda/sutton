@@ -48,8 +48,10 @@ def schedule_fsrs_review(
         new_s = _INIT_S[rating]
         new_d = _INIT_D[rating]
         new_reps = reps + 1
-        new_lapses = lapses + (1 if rating == 1 else 0)
-        new_state = "relearning" if rating == 1 else "review"
+        # Again on a card never learned before is still the first lesson, not a lapse: a lapse is forgetting
+        # something that had been learned.
+        new_lapses = lapses
+        new_state = "learning" if rating == 1 else "review"
     else:
         elapsed = 1.0
         if last_reviewed_at:

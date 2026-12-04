@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import os
+import re
 import secrets
 import sqlite3
 from datetime import datetime, timedelta, timezone
@@ -14,6 +15,7 @@ from .db import AppSettings, open_users
 
 SESSION_COOKIE_NAME = "sutton_session"
 SESSION_TTL_DAYS = 14
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 def hash_password(password: str) -> str:
@@ -131,7 +133,7 @@ def redeem_invite_atomic(
 ) -> dict[str, Any]:
     """Atomically redeem a one-time invite inside BEGIN IMMEDIATE and create user + session."""
     norm_email = email.strip().lower()
-    if "@" not in norm_email or not full_name.strip():
+    if not _EMAIL_RE.match(norm_email) or not full_name.strip():
         raise ValueError("Valid email and full name are required.")
     pw_hash = hash_password(password)
     token_hash = _hash_token(raw_token.strip(), settings.secret_key)

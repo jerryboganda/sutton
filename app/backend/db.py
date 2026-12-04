@@ -116,6 +116,19 @@ def init_users_db(settings: AppSettings) -> None:
                 PRIMARY KEY (user_id, flashcard_id)
             );
 
+            -- Per-user flashcard flags that sit beside (never inside) the FSRS schedule:
+            -- saved  = "review this later" (filterable, no effect on intervals)
+            -- hidden = "Never": the flashcard is excluded from every queue until restored
+            CREATE TABLE IF NOT EXISTS fsrs_card_flags (
+                user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+                flashcard_id TEXT NOT NULL,
+                saved INTEGER NOT NULL DEFAULT 0,
+                hidden INTEGER NOT NULL DEFAULT 0,
+                saved_at TEXT,
+                hidden_at TEXT,
+                PRIMARY KEY (user_id, flashcard_id)
+            );
+
             CREATE TABLE IF NOT EXISTS toacs_attempts (
                 attempt_id INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
@@ -194,6 +207,7 @@ def init_users_db(settings: AppSettings) -> None:
             );
 
             CREATE INDEX IF NOT EXISTS idx_fsrs_due ON fsrs_states(user_id, due_at);
+            CREATE INDEX IF NOT EXISTS idx_fsrs_flags_user ON fsrs_card_flags(user_id, hidden, saved);
             CREATE INDEX IF NOT EXISTS idx_sessions_user ON user_sessions(user_id);
             CREATE INDEX IF NOT EXISTS idx_toacs_user ON toacs_attempts(user_id, created_at DESC);
             CREATE INDEX IF NOT EXISTS idx_hl_user_card ON user_highlights(user_id, card_id);

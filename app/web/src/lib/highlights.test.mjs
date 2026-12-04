@@ -43,7 +43,17 @@ import {
   scopeLabel,
   tableCellImageAlt,
 } from "./format.ts";
-import { buildSearchParams, buildToacsNextBody, fsrsScopeKey, reloadsFsrsOnRevisit, termMarksPath } from "./requests.ts";
+import {
+  buildFsrsParams,
+  buildSearchParams,
+  buildToacsNextBody,
+  fsrsScopeKey,
+  hasAnyFsrsFilter,
+  reloadsFsrsOnRevisit,
+  removeFromDeck,
+  restoreToDeck,
+  termMarksPath,
+} from "./requests.ts";
 import { formatApiDetail } from "./api.ts";
 import { tabWrapTarget } from "./focus.ts";
 
@@ -917,6 +927,36 @@ assert.equal(reloadsFsrsOnRevisit({ cramMode: false, deckSize: 0, loading: false
 assert.equal(reloadsFsrsOnRevisit({ cramMode: true, deckSize: 0, loading: false }), true);
 assert.equal(reloadsFsrsOnRevisit({ cramMode: true, deckSize: 40, loading: false }), false);
 assert.equal(reloadsFsrsOnRevisit({ cramMode: false, deckSize: 12, loading: true }), false);
+
+// FSRS "Saved for later only" narrows the deck: its own request parameter, its own deck key, and it counts as a filter.
+assert.equal(buildFsrsParams(fsrsScope, 25).has("saved_only"), false);
+assert.equal(buildFsrsParams({ ...fsrsScope, savedOnly: false }, 25).has("saved_only"), false);
+assert.equal(buildFsrsParams({ ...fsrsScope, savedOnly: true }, 25).get("saved_only"), "true");
+assert.equal(buildFsrsParams({ ...fsrsScope, savedOnly: true }, 25).get("q"), "HRCT");
+assert.notEqual(fsrsScopeKey({ ...fsrsScope, savedOnly: true }, false), fsrsScopeKey({ ...fsrsScope, savedOnly: false }, false));
+assert.equal(fsrsScopeKey(fsrsScope, false), fsrsScopeKey({ ...fsrsScope, savedOnly: false }, false));
+const noFilters = { tier: null, volume: null, chapterId: "", query: "", exact: false, studySetId: "", folderId: "", bookmarkedOnly: false, savedOnly: false };
+assert.equal(hasAnyFsrsFilter(noFilters), false);
+assert.equal(hasAnyFsrsFilter({ ...noFilters, savedOnly: true }), true);
+assert.equal(hasAnyFsrsFilter({ ...noFilters, tier: 2 }), true);
+
+// FSRS "Never" takes a card out of the deck, and Undo puts it back exactly where it sat.
+assert.deepEqual(removeFromDeck(["a", "b", "c"], 1), { deck: ["a", "c"], index: 1 });
+assert.deepEqual(removeFromDeck(["a", "b", "c"], 2), { deck: ["a", "b"], index: 2 }); // last card: index == deck length (end of deck)
+assert.deepEqual(removeFromDeck(["a"], 0), { deck: [], index: 0 });
+assert.deepEqual(restoreToDeck(["a", "c"], 1, "b"), { deck: ["a", "b", "c"], index: 1 });
+assert.deepEqual(restoreToDeck(["a", "b"], 2, "c"), { deck: ["a", "b", "c"], index: 2 });
+assert.deepEqual(restoreToDeck([], 0, "a"), { deck: ["a"], index: 0 });
+assert.deepEqual(restoreToDeck(["a"], 9, "b"), { deck: ["a", "b"], index: 1 }); // a shorter deck clamps the position
+{
+  const deck = ["a", "b", "c", "d"];
+  for (let i = 0; i < deck.length; i++) {
+    const out = removeFromDeck(deck, i);
+    assert.equal(out.deck.includes(deck[i]), false);
+    assert.deepEqual(restoreToDeck(out.deck, i, deck[i]), { deck, index: i });
+  }
+}
+assert.deepEqual(removeFromDeck(Object.freeze(["a", "b"]), 0).deck, ["b"]); // never mutates the deck on screen
 
 // Item 6: the invite count never stops silently at what the server sent.
 assert.equal(inviteCountLabel(10, 100, 137), "showing the 100 most recent of 137; first 10 listed");

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -682,3 +683,236 @@ def test_failproof_cross_volume_search_raw_fallback_sets_cram_toacs_and_dossier(
     assert dossier.status_code == 200
     assert "Lymphangitic Carcinomatosis" in dossier.text
     assert "Pediatric Skull Base" in dossier.text
+
+
+def test_fsrs_rating_buttons_do_what_their_labels_say() -> None:
+    now = datetime(2026, 12, 1, 9, 0, tzinfo=timezone.utc)
+
+    # A brand-new card: Again 10m / Hard 1d / Good 3d / Easy 6d, exactly what the buttons show.
+    def first(rating: int):
+        return schedule_fsrs_review(
+            rating=rating, prev_state="new", prev_stability=0.0, prev_difficulty=5.0,
+            reps=0, lapses=0, last_reviewed_at=None, now=now,
+        )
+
+    again, hard, good, easy = (first(r) for r in (1, 2, 3, 4))
+    # (Again on a never-learned card is the first lesson, not a lapse; a lapse is forgetting a learned card.)
+    assert again.state == "learning" and again.lapses == 0 and again.scheduled_days == 0
+    assert datetime.fromisoformat(again.due_at) - now == timedelta(minutes=10)
+    for upd, days in ((hard, 1), (good, 3), (easy, 6)):
+        assert upd.state == "review" and upd.lapses == 0
+        assert upd.scheduled_days == days
+        assert datetime.fromisoformat(upd.due_at) - now == timedelta(days=days)
+
+    # A card already in review: Again drops memory strength and is a lapse; Hard < Good < Easy in strength and interval.
+    seen = dict(
+        prev_state="review", prev_stability=10.0, prev_difficulty=5.0, reps=4, lapses=0,
+        last_reviewed_at=(now - timedelta(days=10)).isoformat(), now=now,
+    )
+    a, h, g, e = (schedule_fsrs_review(rating=r, **seen) for r in (1, 2, 3, 4))
+    assert a.state == "relearning" and a.lapses == 1 and a.reps == 5
+    assert datetime.fromisoformat(a.due_at) - now == timedelta(minutes=10)
+    assert (h.state, g.state, e.state) == ("review", "review", "review")
+    assert (h.lapses, g.lapses, e.lapses) == (0, 0, 0)
+    assert a.stability < h.stability < g.stability < e.stability
+    assert 1 <= h.scheduled_days < g.scheduled_days < e.scheduled_days
+
+    # Only 1-4 are FSRS ratings: "Never" is not a rating and cannot reach the scheduler.
+    with pytest.raises(ValueError):
+        schedule_fsrs_review(rating=5, **seen)
+
+
+def test_fsrs_button_previews_match_recorded_reviews_and_again_returns_after_ten_minutes(tmp_path: Path) -> None:
+    settings, client = _seed_test_env(tmp_path)
+    assert client.post("/api/auth/login", json={"email": "admin@sutton.local", "password": "StrongPassword123!"}).status_code == 200
+    fc_id = client.get("/api/fsrs/cram").json()["items"][0]["flashcard_id"]
+
+    # The interval printed on each button is the interval the review then records (new card, then reviewed card).
+    for rating, name in ((3, "good"), (2, "hard"), (4, "easy"), (1, "again")):
+        item = client.get("/api/fsrs/cram").json()["items"][0]
+        rev = client.post("/api/fsrs/review", json={"flashcard_id": fc_id, "rating": rating}).json()
+        assert rev["scheduled_days"] == item["interval_previews"][name], name
+        assert rev["state"] == ("relearning" if rating == 1 else "review")
+
+    # After Again the card is not due right now (10 minutes), then comes back in the Due queue.
+    rev = client.post("/api/fsrs/review", json={"flashcard_id": fc_id, "rating": 1}).json()
+    wait = datetime.fromisoformat(rev["due_at"]) - datetime.now(timezone.utc)
+    assert timedelta(minutes=9) < wait <= timedelta(minutes=10)
+    assert client.get("/api/fsrs/due").json()["count"] == 0
+    with sqlite3.connect(settings.users_db_path) as conn:
+        conn.execute(
+            "UPDATE fsrs_states SET due_at = ? WHERE flashcard_id = ?",
+            ((datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat(), fc_id),
+        )
+    assert [i["flashcard_id"] for i in client.get("/api/fsrs/due").json()["items"]] == [fc_id]
+
+    # A good review takes the card out of the Due queue; 0 and 5 are not ratings.
+    assert client.post("/api/fsrs/review", json={"flashcard_id": fc_id, "rating": 3}).status_code == 200
+    assert client.get("/api/fsrs/due").json()["count"] == 0
+    assert client.post("/api/fsrs/review", json={"flashcard_id": fc_id, "rating": 5}).status_code == 422
+    assert client.post("/api/fsrs/review", json={"flashcard_id": fc_id, "rating": 0}).status_code == 422
+
+
+def test_fsrs_save_for_later_and_never(tmp_path: Path) -> None:
+    settings, client = _seed_test_env(tmp_path)
+    assert client.post("/api/auth/login", json={"email": "admin@sutton.local", "password": "StrongPassword123!"}).status_code == 200
+    inv = client.post("/api/admin/invites", json={"email_hint": "other@sutton.local"}).json()
+    client_b = TestClient(client.app)
+    assert client_b.post(
+        "/api/auth/accept-invite",
+        json={"token": inv["token"], "email": "other@sutton.local", "full_name": "Dr B", "password": "Password123!"},
+    ).status_code == 200
+
+    # A second flashcard (the user's own, promoted from a highlight) so there are two to tell apart.
+    hl = client.post(
+        "/api/cards/V1_Ch34_P001/highlights",
+        json={"section_key": "core_pattern", "item_index": 0, "start_offset": 0, "end_offset": 23,
+              "quote_text": "Peripancreatic stranding", "color": "cyan"},
+    ).json()["highlight"]
+    cust = client.post(
+        f"/api/highlights/{hl['highlight_id']}/to-flashcard",
+        json={"front": "CT sign in early acute pancreatitis?", "back": "Peripancreatic stranding"},
+    ).json()["flashcard_id"]
+    due = client.get("/api/fsrs/due").json()
+    assert due["count"] == 2
+    bank = next(i["flashcard_id"] for i in due["items"] if i["flashcard_id"] != cust)
+    assert all(i["saved"] is False for i in due["items"])
+    previews_before = {i["flashcard_id"]: i["interval_previews"] for i in due["items"]}
+
+    def ids(path: str, **params: object) -> set[str]:
+        return {i["flashcard_id"] for i in client.get(path, params=params).json()["items"]}
+
+    # --- Save for later: a flag that narrows a deck and changes nothing else.
+    assert client.post("/api/fsrs/flag", json={"flashcard_id": bank, "saved": True}).json() == {
+        "flashcard_id": bank, "saved": True, "hidden": False,
+    }
+    after = client.get("/api/fsrs/due").json()
+    assert {i["flashcard_id"]: i["saved"] for i in after["items"]} == {bank: True, cust: False}
+    assert {i["flashcard_id"]: i["interval_previews"] for i in after["items"]} == previews_before
+    assert ids("/api/fsrs/due", saved_only="true") == {bank}
+    assert ids("/api/fsrs/cram", saved_only="true") == {bank}
+    with sqlite3.connect(settings.users_db_path) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM fsrs_states").fetchone()[0] == 0
+    assert client.post("/api/fsrs/flag", json={"flashcard_id": bank, "saved": False}).json()["saved"] is False
+    assert ids("/api/fsrs/due", saved_only="true") == set()
+
+    # --- Never: gone from Due and from Cram, listed for restoring, schedule untouched, restorable.
+    assert client.post("/api/fsrs/flag", json={"flashcard_id": cust, "hidden": True}).json()["hidden"] is True
+    assert ids("/api/fsrs/due") == {bank}
+    assert ids("/api/fsrs/cram") == {bank}
+    hidden = client.get("/api/fsrs/hidden").json()
+    assert hidden["count"] == 1
+    assert hidden["items"][0]["flashcard_id"] == cust
+    assert hidden["items"][0]["front"] == "CT sign in early acute pancreatitis?"
+    assert hidden["items"][0]["topic_title"] == "Acute Pancreatitis"
+    with sqlite3.connect(settings.users_db_path) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM fsrs_states").fetchone()[0] == 0
+
+    # Another user keeps seeing the card; nobody can flag a flashcard that is not theirs.
+    assert {i["flashcard_id"] for i in client_b.get("/api/fsrs/due").json()["items"]} == {bank}
+    assert client_b.get("/api/fsrs/hidden").json()["count"] == 0
+    assert client_b.post("/api/fsrs/flag", json={"flashcard_id": cust, "hidden": True}).status_code == 404
+    assert client_b.post("/api/fsrs/flag", json={"flashcard_id": bank, "hidden": True}).status_code == 200
+    assert ids("/api/fsrs/due") == {bank}
+    assert client_b.post("/api/fsrs/flag", json={"flashcard_id": bank, "hidden": False}).status_code == 200
+
+    # A hidden flashcard that was already reviewed no longer counts as due on the dashboard.
+    assert client.post("/api/fsrs/review", json={"flashcard_id": bank, "rating": 1}).status_code == 200
+    with sqlite3.connect(settings.users_db_path) as conn:
+        conn.execute("UPDATE fsrs_states SET due_at = ? WHERE flashcard_id = ?", ("2000-01-01T00:00:00+00:00", bank))
+    def dashboard_due() -> int:
+        return client.get("/api/dashboard").json()["user_progress"]["fsrs_due_count"]
+    assert dashboard_due() == 1
+    assert client.post("/api/fsrs/flag", json={"flashcard_id": bank, "saved": True, "hidden": True}).status_code == 200
+    assert dashboard_due() == 0
+    assert ids("/api/fsrs/due", saved_only="true") == set()  # saved but hidden: still out of every deck
+
+    # Restore: back in the decks with its schedule and its saved flag intact.
+    for fid in (bank, cust):
+        assert client.post("/api/fsrs/flag", json={"flashcard_id": fid, "hidden": False}).json()["hidden"] is False
+    assert client.get("/api/fsrs/hidden").json()["count"] == 0
+    assert dashboard_due() == 1
+    assert ids("/api/fsrs/due") == {bank, cust}
+    assert ids("/api/fsrs/cram", saved_only="true") == {bank}
+
+    # Bad requests.
+    assert client.post("/api/fsrs/flag", json={"flashcard_id": "NOPE_F999", "hidden": True}).status_code == 404
+    assert client.post("/api/fsrs/flag", json={"flashcard_id": bank}).status_code == 422
+    assert TestClient(client.app).post("/api/fsrs/flag", json={"flashcard_id": bank, "hidden": True}).status_code == 401
+
+
+def test_input_validation_and_admin_guards(tmp_path: Path) -> None:
+    """Bad input is refused with a 4xx (never a 500), and the admin cannot lock the app out of its own admin role."""
+    _, client = _seed_test_env(tmp_path)
+    assert client.post("/api/auth/login", json={"email": "admin@sutton.local", "password": "StrongPassword123!"}).status_code == 200
+    admin_id = client.get("/api/auth/me").json()["user"]["user_id"]
+
+    # Ids past SQLite's 64-bit range cannot match anything: 422, not a crash.
+    huge = "-999999999999999999999"
+    for path in ("/api/notebook", "/api/notebook/export", "/api/fsrs/due", "/api/fsrs/cram"):
+        assert client.get(path, params={"folder_id": huge}).status_code in (404, 422), path
+    assert client.get("/api/fsrs/due", params={"study_set_id": huge}).status_code in (404, 422)
+    assert client.get("/api/topic-dossier/export", params={"study_set_id": huge}).status_code in (404, 422)
+    assert client.post("/api/toacs/next", json={"folder_id": 10**30}).status_code in (404, 422)
+
+    # Progress and TOACS attempts only exist for real cards.
+    assert client.post("/api/cards/NO_SUCH_CARD/progress", json={"mastered": True}).status_code == 404
+    assert client.post("/api/toacs/attempt", json={"card_id": "NO_SUCH_CARD", "grade": "pass", "elapsed_sec": 5}).status_code == 404
+    assert client.post("/api/cards/V1_Ch34_P001/progress", json={"personal_note": "x" * 4001}).status_code == 422
+    assert client.post("/api/cards/V1_Ch34_P001/progress", json={"personal_note": "x" * 4000}).status_code == 200
+
+    # A highlight cannot end before it starts.
+    bad_hl = {"section_key": "core_pattern", "start_offset": 30, "end_offset": 10, "quote_text": "Peripancreatic"}
+    assert client.post("/api/cards/V1_Ch34_P001/highlights", json=bad_hl).status_code == 422
+
+    # Exam date must be a real date; blank clears it.
+    assert client.patch("/api/auth/profile", json={"exam_date": "next spring"}).status_code == 422
+    assert client.patch("/api/auth/profile", json={"exam_date": "2026-02-31"}).status_code == 422
+    assert client.patch("/api/auth/profile", json={"exam_date": "2099-05-17"}).json()["user"]["exam_date"] == "2099-05-17"
+    assert client.patch("/api/auth/profile", json={"exam_date": ""}).json()["user"]["exam_date"] is None
+    assert client.patch("/api/auth/profile", json={"full_name": "   "}).status_code == 422
+    assert client.patch("/api/auth/profile", json={"daily_goal": 4}).status_code == 422
+    assert client.patch("/api/auth/profile", json={"daily_goal": 40}).json()["user"]["daily_goal"] == 40
+
+    # Invites: only real roles; a bad role is a 422, not a 500.
+    assert client.post("/api/admin/invites", json={"role": "superuser"}).status_code == 422
+    inv = client.post("/api/admin/invites", json={"email_hint": "dr.c@hospital.org", "role": "resident"}).json()
+    signup = TestClient(client.app)
+    for body in (
+        {"email": "not-an-email", "exam_date": None},
+        {"email": "dr.c@hospital.org", "exam_date": "31/12/2099"},
+    ):
+        r = signup.post(
+            "/api/auth/accept-invite",
+            json={"token": inv["token"], "full_name": "Dr C", "password": "Password123!", **body},
+        )
+        assert r.status_code in (400, 422), body
+    # none of the failed attempts used up the invite
+    ok = signup.post(
+        "/api/auth/accept-invite",
+        json={"token": inv["token"], "email": "dr.c@hospital.org", "full_name": "Dr C", "password": "Password123!",
+              "exam_date": "2099-12-31"},
+    )
+    assert ok.status_code == 200 and ok.json()["user"]["exam_date"] == "2099-12-31"
+    resident_id = ok.json()["user"]["user_id"]
+
+    # Admin user management.
+    assert client.patch(f"/api/admin/users/{resident_id}", json={"role": "superuser"}).status_code == 422
+    assert client.patch("/api/admin/users/987654", json={"is_active": False}).status_code == 404
+    assert client.patch(f"/api/admin/users/{admin_id}", json={"role": "resident"}).status_code == 400
+    assert client.patch(f"/api/admin/users/{admin_id}", json={"is_active": False}).status_code == 400
+    assert client.get("/api/auth/me").json()["user"]["role"] == "admin"
+    promoted = client.patch(f"/api/admin/users/{resident_id}", json={"role": "admin"}).json()["user"]
+    assert promoted["role"] == "admin"
+    assert client.patch(f"/api/admin/users/{resident_id}", json={"role": "resident"}).json()["user"]["role"] == "resident"
+    # Deactivating signs that user out everywhere and blocks log-in until reactivated.
+    assert signup.get("/api/auth/me").status_code == 200
+    assert client.patch(f"/api/admin/users/{resident_id}", json={"is_active": False}).json()["user"]["is_active"] is False
+    assert signup.get("/api/auth/me").status_code == 401
+    assert TestClient(client.app).post(
+        "/api/auth/login", json={"email": "dr.c@hospital.org", "password": "Password123!"}
+    ).status_code == 401
+    assert client.patch(f"/api/admin/users/{resident_id}", json={"is_active": True}).json()["user"]["is_active"] is True
+    assert TestClient(client.app).post(
+        "/api/auth/login", json={"email": "dr.c@hospital.org", "password": "Password123!"}
+    ).status_code == 200

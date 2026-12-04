@@ -17,7 +17,7 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, status
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from .auth import (
     SESSION_COOKIE_NAME,
@@ -60,46 +60,78 @@ class LoginBody(BaseModel):
     password: str
 
 
+def _clean_exam_date(value: str | None) -> str | None:
+    """Blank stays blank (the profile form uses it to clear the date); anything else must be a real calendar date
+    (YYYY-MM-DD), because the FSRS scheduler and the "days to exam" counter both read it back as one."""
+    if value is None:
+        return None
+    text = value.strip()
+    if not text:
+        return ""
+    try:
+        return date.fromisoformat(text).isoformat()
+    except ValueError:
+        raise ValueError("Exam date must be a valid date in YYYY-MM-DD format.")
+
+
 class AcceptInviteBody(BaseModel):
-    token: str
-    email: str
-    full_name: str
-    password: str = Field(min_length=8)
-    exam_profile: str = "FCPS Part 2 Diagnostic Radiology"
-    exam_date: str | None = None
+    token: str = Field(max_length=200)
+    email: str = Field(max_length=254)
+    full_name: str = Field(max_length=120)
+    password: str = Field(min_length=8, max_length=200)
+    exam_profile: str = Field(default="FCPS Part 2 Diagnostic Radiology", max_length=120)
+    exam_date: str | None = Field(default=None, max_length=32)
+
+    @field_validator("exam_date")
+    @classmethod
+    def _check_exam_date(cls, v: str | None) -> str | None:
+        return _clean_exam_date(v)
 
 
 class ProfilePatchBody(BaseModel):
-    full_name: str | None = None
-    exam_profile: str | None = None
-    exam_date: str | None = None
+    full_name: str | None = Field(default=None, max_length=120)
+    exam_profile: str | None = Field(default=None, max_length=120)
+    exam_date: str | None = Field(default=None, max_length=32)
     daily_goal: int | None = Field(default=None, ge=5, le=200)
     dedup_ch91_92: bool | None = None
     theme: str | None = None
 
+    @field_validator("exam_date")
+    @classmethod
+    def _check_exam_date(cls, v: str | None) -> str | None:
+        return _clean_exam_date(v)
+
 
 class CreateInviteBody(BaseModel):
-    email_hint: str | None = None
-    role: str = "resident"
-    note: str = ""
+    email_hint: str | None = Field(default=None, max_length=254)
+    role: str = Field(default="resident", pattern="^(resident|admin)$")
+    note: str = Field(default="", max_length=500)
     expires_hours: int = Field(default=168, ge=1, le=720)
 
 
 class AdminUserPatchBody(BaseModel):
     is_active: bool | None = None
-    role: str | None = None
+    role: str | None = Field(default=None, pattern="^(resident|admin)$")
 
 
 class CardProgressBody(BaseModel):
     mastered: bool | None = None
     bookmarked: bool | None = None
-    personal_note: str | None = None
+    personal_note: str | None = Field(default=None, max_length=4000)
     mark_viewed: bool = False
 
 
 class FSRSReviewBody(BaseModel):
     flashcard_id: str
     rating: int = Field(ge=1, le=4)
+
+
+class FSRSFlagBody(BaseModel):
+    """Save-for-later and Never toggles for one flashcard. Send only the flag(s) being changed."""
+
+    flashcard_id: str = Field(min_length=1, max_length=64)
+    saved: bool | None = None
+    hidden: bool | None = None
 
 
 class TOACSAttemptBody(BaseModel):
@@ -359,6 +391,11 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
     app = FastAPI(title="Sutton FCPS Diagnostic Radiology API", docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.settings = cfg
 
+    @app.exception_handler(OverflowError)
+    async def _integer_too_large(_request: Request, _exc: OverflowError) -> JSONResponse:
+        # an id past SQLite's 64-bit range can never match a row: a bad request, not a server fault
+        return JSONResponse(status_code=422, content={"detail": "A number in the request is out of range."})
+
     @app.middleware("http")
     async def security_headers_middleware(request: Request, call_next):
         response = await call_next(request)
@@ -423,14 +460,19 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
         fields: list[str] = []
         vals: list[Any] = []
         if body.full_name is not None:
+            if not body.full_name.strip():
+                raise HTTPException(status_code=422, detail="Full name cannot be empty.")
             fields.append("full_name = ?")
             vals.append(body.full_name.strip())
         if body.exam_profile is not None:
+            if not body.exam_profile.strip():
+                raise HTTPException(status_code=422, detail="Exam profile cannot be empty.")
             fields.append("exam_profile = ?")
             vals.append(body.exam_profile.strip())
         if body.exam_date is not None:
+            # already validated by the body model; blank clears it
             fields.append("exam_date = ?")
-            vals.append(body.exam_date.strip() or None)
+            vals.append(body.exam_date or None)
         if body.daily_goal is not None:
             fields.append("daily_goal = ?")
             vals.append(body.daily_goal)
@@ -523,17 +565,21 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
     ) -> dict[str, Any]:
         if user_id == admin["user_id"] and body.is_active is False:
             raise HTTPException(status_code=400, detail="Cannot deactivate your own admin account.")
+        # An admin cannot give up their own admin role either: with only one admin left that would lock everyone
+        # out of invites and user management, and nobody could restore it from inside the app.
+        if user_id == admin["user_id"] and body.role is not None and body.role != "admin":
+            raise HTTPException(status_code=400, detail="Cannot remove your own admin role.")
         with open_users(cfg) as conn:
+            if not conn.execute("SELECT 1 FROM users WHERE user_id = ?", (user_id,)).fetchone():
+                raise HTTPException(status_code=404, detail="User not found.")
             if body.is_active is not None:
                 conn.execute("UPDATE users SET is_active = ? WHERE user_id = ?", (1 if body.is_active else 0, user_id))
                 if not body.is_active:
                     conn.execute("DELETE FROM user_sessions WHERE user_id = ?", (user_id,))
-            if body.role in ("admin", "resident"):
+            if body.role is not None:
                 conn.execute("UPDATE users SET role = ? WHERE user_id = ?", (body.role, user_id))
             conn.commit()
             row = conn.execute("SELECT * FROM users WHERE user_id = ?", (user_id,)).fetchone()
-        if not row:
-            raise HTTPException(status_code=404, detail="User not found.")
         return {"user": _sanitize_user(dict(row))}
 
     # ---- Knowledge Base & Reader ----
@@ -587,7 +633,14 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
                 (uid,),
             ).fetchone()
             due_count = udb.execute(
-                "SELECT COUNT(*) FROM fsrs_states WHERE user_id = ? AND due_at <= ?",
+                """
+                SELECT COUNT(*) FROM fsrs_states s
+                WHERE s.user_id = ? AND s.due_at <= ?
+                  AND NOT EXISTS (
+                      SELECT 1 FROM fsrs_card_flags f
+                      WHERE f.user_id = s.user_id AND f.flashcard_id = s.flashcard_id AND f.hidden = 1
+                  )
+                """,
                 (uid, now_iso),
             ).fetchone()[0]
             reviewed_today = udb.execute(
@@ -725,6 +778,9 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
         user: dict[str, Any] = Depends(require_user),
     ) -> dict[str, Any]:
         uid = user["user_id"]
+        with open_kb(cfg) as kb:
+            if not item_exists(kb, card_id):
+                raise HTTPException(status_code=404, detail="Card not found.")
         with open_users(cfg) as udb:
             existing = udb.execute(
                 "SELECT * FROM user_card_progress WHERE user_id = ? AND card_id = ?", (uid, card_id)
@@ -828,6 +884,9 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
         if not quote:
             raise HTTPException(status_code=422, detail="Select some text to highlight.")
         start_offset, end_offset = body.start_offset, body.end_offset
+        # 0/0 means "position unknown, find the quote in the text"; a reversed range can never be drawn
+        if end_offset < start_offset:
+            raise HTTPException(status_code=422, detail="Highlight end must not come before its start.")
         if end_offset - start_offset == len(body.quote_text) and len(quote) != len(body.quote_text):
             start_offset += len(body.quote_text) - len(body.quote_text.lstrip())
             end_offset = start_offset + len(quote)
@@ -1797,6 +1856,9 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
 
     @app.post("/api/toacs/attempt")
     def record_toacs_attempt(body: TOACSAttemptBody, user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
+        with open_kb(cfg) as kb:
+            if not item_exists(kb, body.card_id):
+                raise HTTPException(status_code=404, detail="Card not found.")
         with open_users(cfg) as udb:
             udb.execute(
                 "INSERT INTO toacs_attempts (user_id, card_id, grade, elapsed_sec, timer_mode_sec) VALUES (?, ?, ?, ?, ?)",
@@ -1819,6 +1881,7 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
         study_set_id: int | None = None,
         folder_id: int | None = None,
         bookmarked_only: bool = False,
+        saved_only: bool = False,
         limit: int = 25,
         offset: int = 0,
     ) -> dict[str, Any]:
@@ -1859,6 +1922,23 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
             }
             due_map = {k: v for k, v in states_by_fc.items() if v["due_at"] <= now_iso}
 
+            # "Never" (hidden) flashcards are excluded from every queue; "Save for later" can narrow a deck.
+            hidden_ids: set[str] = set()
+            saved_ids: set[str] = set()
+            for fr in udb.execute(
+                "SELECT flashcard_id, saved, hidden FROM fsrs_card_flags WHERE user_id = ? AND (saved = 1 OR hidden = 1)",
+                (uid,),
+            ).fetchall():
+                if fr["hidden"]:
+                    hidden_ids.add(fr["flashcard_id"])
+                if fr["saved"]:
+                    saved_ids.add(fr["flashcard_id"])
+
+            def _in_deck(flashcard_id: str) -> bool:
+                if flashcard_id in hidden_ids:
+                    return False
+                return flashcard_id in saved_ids if saved_only else True
+
             # Pull all flashcards matching base tier/chapter filters, then apply target_set cleanly
             fb_all = kb.execute(
                 f"""
@@ -1873,6 +1953,7 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
             ).fetchall()
             if target_set is not None:
                 fb_all = [r for r in fb_all if r["card_id"] in target_set]
+            fb_all = [r for r in fb_all if _in_deck(r["flashcard_id"])]
 
             # Custom highlight-promoted flashcards owned by user
             custom_rows = udb.execute(
@@ -1912,6 +1993,8 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
                     if folder_id is None or r["folder_id"] != folder_id:
                         continue
                 if folder_id is not None and r["folder_id"] != folder_id and (target_set is None or r["card_id"] not in target_set):
+                    continue
+                if not _in_deck(fc_key):
                     continue
                 custom_items_filtered.append(
                     {
@@ -1966,6 +2049,7 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
                 items = (due_items + new_items)[:limit]
 
         for it in items:
+            it["saved"] = it["flashcard_id"] in saved_ids
             st = it["fsrs"]
             previews = {}
             for r_val, name in ((1, "again"), (2, "hard"), (3, "good"), (4, "easy")):
@@ -2001,6 +2085,7 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
         study_set_id: int | None = None,
         folder_id: int | None = None,
         bookmarked_only: bool = False,
+        saved_only: bool = False,
         limit: int = Query(default=20, ge=1, le=50),
         user: dict[str, Any] = Depends(require_user),
     ) -> dict[str, Any]:
@@ -2015,6 +2100,7 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
             study_set_id=study_set_id,
             folder_id=folder_id,
             bookmarked_only=bookmarked_only,
+            saved_only=saved_only,
             limit=limit,
         )
 
@@ -2028,6 +2114,7 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
         study_set_id: int | None = None,
         folder_id: int | None = None,
         bookmarked_only: bool = False,
+        saved_only: bool = False,
         limit: int = Query(default=0, ge=0, le=20000),
         offset: int = Query(default=0, ge=0),
         user: dict[str, Any] = Depends(require_user),
@@ -2043,17 +2130,16 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
             study_set_id=study_set_id,
             folder_id=folder_id,
             bookmarked_only=bookmarked_only,
+            saved_only=saved_only,
             limit=limit,
             offset=offset,
         )
 
-    @app.post("/api/fsrs/review")
-    def submit_fsrs_review(body: FSRSReviewBody, user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
-        uid = user["user_id"]
-        parent_card_id: str | None = None
-        if body.flashcard_id.startswith("CUST_"):
+    def _flashcard_parent_card(uid: int, flashcard_id: str) -> str:
+        """The study card a flashcard belongs to; 404 when the flashcard does not exist or is not this user's."""
+        if flashcard_id.startswith("CUST_"):
             try:
-                cid_num = int(body.flashcard_id.split("_", 1)[1])
+                cid_num = int(flashcard_id.split("_", 1)[1])
             except ValueError:
                 raise HTTPException(status_code=404, detail="Flashcard not found.")
             with open_users(cfg) as udb:
@@ -2063,13 +2149,126 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
                 ).fetchone()
                 if not cf:
                     raise HTTPException(status_code=404, detail="Flashcard not found.")
-                parent_card_id = cf["card_id"]
-        else:
-            with open_kb(cfg) as kb:
-                fb = kb.execute("SELECT flashcard_id, card_id FROM flashcards_bank WHERE flashcard_id = ?", (body.flashcard_id,)).fetchone()
-                if not fb:
-                    raise HTTPException(status_code=404, detail="Flashcard not found.")
-                parent_card_id = fb["card_id"]
+                return cf["card_id"]
+        with open_kb(cfg) as kb:
+            fb = kb.execute("SELECT flashcard_id, card_id FROM flashcards_bank WHERE flashcard_id = ?", (flashcard_id,)).fetchone()
+            if not fb:
+                raise HTTPException(status_code=404, detail="Flashcard not found.")
+            return fb["card_id"]
+
+    @app.post("/api/fsrs/flag")
+    def set_fsrs_flag(body: FSRSFlagBody, user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
+        """Save a flashcard for later review and/or hide it for good ("Never"). The FSRS schedule is not touched."""
+        if body.saved is None and body.hidden is None:
+            raise HTTPException(status_code=422, detail="Send saved and/or hidden.")
+        uid = user["user_id"]
+        _flashcard_parent_card(uid, body.flashcard_id)
+        now_iso = datetime.now(timezone.utc).isoformat()
+        with open_users(cfg) as udb:
+            row = udb.execute(
+                "SELECT saved, hidden, saved_at, hidden_at FROM fsrs_card_flags WHERE user_id = ? AND flashcard_id = ?",
+                (uid, body.flashcard_id),
+            ).fetchone()
+            saved = int(body.saved) if body.saved is not None else (int(row["saved"]) if row else 0)
+            hidden = int(body.hidden) if body.hidden is not None else (int(row["hidden"]) if row else 0)
+            if not saved and not hidden:
+                udb.execute("DELETE FROM fsrs_card_flags WHERE user_id = ? AND flashcard_id = ?", (uid, body.flashcard_id))
+            else:
+                saved_at = ((row["saved_at"] if row else None) or now_iso) if saved else None
+                hidden_at = ((row["hidden_at"] if row else None) or now_iso) if hidden else None
+                udb.execute(
+                    """
+                    INSERT INTO fsrs_card_flags (user_id, flashcard_id, saved, hidden, saved_at, hidden_at)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(user_id, flashcard_id) DO UPDATE SET
+                        saved = excluded.saved,
+                        hidden = excluded.hidden,
+                        saved_at = excluded.saved_at,
+                        hidden_at = excluded.hidden_at
+                    """,
+                    (uid, body.flashcard_id, saved, hidden, saved_at, hidden_at),
+                )
+            udb.commit()
+        return {"flashcard_id": body.flashcard_id, "saved": bool(saved), "hidden": bool(hidden)}
+
+    @app.get("/api/fsrs/hidden")
+    def list_hidden_flashcards(user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
+        """The user's "Never" flashcards, newest first, so any of them can be restored."""
+        uid = user["user_id"]
+        with open_users(cfg) as udb:
+            flagged = [
+                dict(r)
+                for r in udb.execute(
+                    "SELECT flashcard_id, hidden_at FROM fsrs_card_flags WHERE user_id = ? AND hidden = 1 ORDER BY hidden_at DESC",
+                    (uid,),
+                ).fetchall()
+            ]
+            custom_ids = [int(f["flashcard_id"].split("_", 1)[1]) for f in flagged if f["flashcard_id"].startswith("CUST_") and f["flashcard_id"][5:].isdigit()]
+            custom_rows: dict[str, dict[str, Any]] = {}
+            for i in range(0, len(custom_ids), 500):
+                chunk = custom_ids[i : i + 500]
+                ph = ",".join("?" for _ in chunk)
+                for cr in udb.execute(
+                    f"SELECT custom_fc_id, card_id, front, back FROM user_custom_flashcards WHERE user_id = ? AND custom_fc_id IN ({ph})",
+                    [uid, *chunk],
+                ).fetchall():
+                    custom_rows[f"CUST_{cr['custom_fc_id']}"] = dict(cr)
+
+        bank_ids = [f["flashcard_id"] for f in flagged if not f["flashcard_id"].startswith("CUST_")]
+        bank_rows: dict[str, dict[str, Any]] = {}
+        topic_by_card: dict[str, str] = {}
+        with open_kb(cfg) as kb:
+            for i in range(0, len(bank_ids), 500):
+                chunk = bank_ids[i : i + 500]
+                ph = ",".join("?" for _ in chunk)
+                for br in kb.execute(
+                    f"""
+                    SELECT fb.flashcard_id, fb.card_id, fb.chapter_id, fb.card_type, fb.front, fb.back, c.topic_title
+                    FROM flashcards_bank fb JOIN cards c ON c.card_id = fb.card_id
+                    WHERE fb.flashcard_id IN ({ph})
+                    """,
+                    chunk,
+                ).fetchall():
+                    bank_rows[br["flashcard_id"]] = dict(br)
+            parent_ids = list({r["card_id"] for r in custom_rows.values()})
+            for i in range(0, len(parent_ids), 500):
+                chunk = parent_ids[i : i + 500]
+                ph = ",".join("?" for _ in chunk)
+                for pr in kb.execute(f"SELECT card_id, topic_title FROM cards WHERE card_id IN ({ph})", chunk).fetchall():
+                    topic_by_card[pr["card_id"]] = pr["topic_title"]
+                missing = [cid for cid in chunk if cid not in topic_by_card]
+                if missing and _has_table(kb, "packets"):
+                    mph = ",".join("?" for _ in missing)
+                    for pr in kb.execute(f"SELECT packet_id AS card_id, topic_title FROM packets WHERE packet_id IN ({mph})", missing).fetchall():
+                        topic_by_card[pr["card_id"]] = pr["topic_title"]
+
+        items: list[dict[str, Any]] = []
+        for f in flagged:
+            fid = f["flashcard_id"]
+            if fid in bank_rows:
+                b = bank_rows[fid]
+                items.append({**b, "hidden_at": f["hidden_at"]})
+            elif fid in custom_rows:
+                c = custom_rows[fid]
+                items.append(
+                    {
+                        "flashcard_id": fid,
+                        "card_id": c["card_id"],
+                        "chapter_id": c["card_id"].split("_P")[0],
+                        "card_type": "highlight",
+                        "front": c["front"],
+                        "back": c["back"],
+                        "topic_title": topic_by_card.get(c["card_id"], c["card_id"]),
+                        "hidden_at": f["hidden_at"],
+                    }
+                )
+            # A flashcard that no longer exists in the knowledge base cannot be studied or restored: not listed.
+        return {"items": items, "count": len(items)}
+
+    @app.post("/api/fsrs/review")
+    def submit_fsrs_review(body: FSRSReviewBody, user: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
+        uid = user["user_id"]
+        parent_card_id = _flashcard_parent_card(uid, body.flashcard_id)
 
         now_dt = datetime.now(timezone.utc)
         with open_users(cfg) as udb:

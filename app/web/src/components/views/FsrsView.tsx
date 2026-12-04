@@ -1,11 +1,20 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { BookOpen, Eye, EyeOff, Layers, RotateCcw, Search, Sparkles } from "lucide-react";
+import { Ban, BookOpen, Bookmark, BookmarkCheck, Eye, EyeOff, Layers, RotateCcw, Search, Sparkles, Undo2 } from "lucide-react";
 import { apiFetch, errorMessage, formatIntervalDays, SEARCH_QUERY_MAX, tierBadgeClass } from "@/lib/api";
 import { insertAhead } from "@/lib/format";
 import { hasModifierKey, isTypingTarget, useLatestRef, visibleDialogCount } from "@/lib/hooks";
-import { buildFsrsParams, fsrsScopeKey, hasAnyRevisionFilter, hasTopicFilter, reloadsFsrsOnRevisit, type RevisionFilters } from "@/lib/requests";
+import {
+  buildFsrsParams,
+  fsrsScopeKey,
+  hasAnyFsrsFilter,
+  hasTopicFilter,
+  reloadsFsrsOnRevisit,
+  removeFromDeck,
+  restoreToDeck,
+  type FsrsFilters,
+} from "@/lib/requests";
 import type { CardDetailResponse, FlashcardItem, LaunchRequest } from "@/lib/types";
 import { useRevisionLists } from "@/lib/useRevisionLists";
 import { ErrorNotice } from "../ErrorNotice";
@@ -20,6 +29,24 @@ interface FsrsResponse {
 
 const DUE_BATCH = 25;
 const PREVIEW_FIGURES = 6;
+const UNDO_MS = 10000;
+
+/** A flashcard the user marked "Never": it is out of every deck until restored. */
+interface HiddenFlashcard {
+  flashcard_id: string;
+  card_id: string;
+  topic_title: string;
+  front: string;
+  back: string;
+}
+
+/** The last "Never", kept for a few seconds so a mis-click can be undone where the card sat. */
+interface NeverUndo {
+  card: FlashcardItem;
+  index: number;
+  /** The deck it was hidden from; if the deck has been replaced since, Undo reloads instead of re-inserting. */
+  deckId: number;
+}
 
 export const FsrsView = React.memo(function FsrsView({
   active,
@@ -42,6 +69,7 @@ export const FsrsView = React.memo(function FsrsView({
   const [studySetId, setStudySetId] = useState<string>("");
   const [folderId, setFolderId] = useState<string>("");
   const [bookmarkedOnly, setBookmarkedOnly] = useState<boolean>(false);
+  const [savedOnly, setSavedOnly] = useState<boolean>(false);
   const [cramMode, setCramMode] = useState<boolean>(false);
   const [reloadNonce, setReloadNonce] = useState(0);
 
@@ -57,6 +85,7 @@ export const FsrsView = React.memo(function FsrsView({
   const [reviewedCount, setReviewedCount] = useState(0);
   const [requeuedCount, setRequeuedCount] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState("");
 
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -65,11 +94,19 @@ export const FsrsView = React.memo(function FsrsView({
   const [previewError, setPreviewError] = useState("");
   const [showAllFigures, setShowAllFigures] = useState(false);
 
+  const [undoNever, setUndoNever] = useState<NeverUndo | null>(null);
+  const [hiddenOpen, setHiddenOpen] = useState(false);
+  const [hiddenItems, setHiddenItems] = useState<HiddenFlashcard[] | null>(null);
+  const [hiddenLoading, setHiddenLoading] = useState(false);
+  const [hiddenError, setHiddenError] = useState("");
+  const [restoringId, setRestoringId] = useState("");
+
   const loadSeq = useRef(0);
   const previewSeq = useRef(0);
   const busyRef = useRef(false);
+  const savingRef = useRef(false);
 
-  const filters: RevisionFilters = { tier, volume, chapterId, query, exact, studySetId, folderId, bookmarkedOnly };
+  const filters: FsrsFilters = { tier, volume, chapterId, query, exact, studySetId, folderId, bookmarkedOnly, savedOnly };
   // The deck's scope: its filters and its mode. A new key is a new deck.
   const filterSig = fsrsScopeKey(filters, cramMode);
   const current = queue[index];
@@ -78,7 +115,7 @@ export const FsrsView = React.memo(function FsrsView({
   useEffect(() => {
     if (!launch) return;
     const p = launch.params;
-    const next: RevisionFilters = {
+    const next: FsrsFilters = {
       tier: p.tier ?? null,
       volume: p.volume ?? null,
       chapterId: p.chapterId || "",
@@ -87,6 +124,7 @@ export const FsrsView = React.memo(function FsrsView({
       studySetId: p.studySetId ? String(p.studySetId) : "",
       folderId: p.folderId ? String(p.folderId) : "",
       bookmarkedOnly: !!p.bookmarkedOnly,
+      savedOnly: false,
     };
     const nextCram = !!p.cram;
     setQuery(next.query);
@@ -94,6 +132,7 @@ export const FsrsView = React.memo(function FsrsView({
     setStudySetId(next.studySetId);
     setFolderId(next.folderId);
     setBookmarkedOnly(next.bookmarkedOnly);
+    setSavedOnly(next.savedOnly);
     setChapterId(next.chapterId);
     setVolume(next.volume);
     setTier(next.tier);
@@ -231,7 +270,153 @@ export const FsrsView = React.memo(function FsrsView({
     }
   }
 
-  const keyState = useLatestRef({ hasCurrent: !!current, flipped, handleAction });
+  // "Never": the flashcard is hidden for good (server flag, schedule untouched) and leaves this deck at once.
+  async function handleNever() {
+    const deck = deckRef.current;
+    const card = deck.queue[deck.index];
+    if (!card?.flashcard_id || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setActionError("");
+    const deckId = loadSeq.current;
+    try {
+      await apiFetch("/api/fsrs/flag", {
+        method: "POST",
+        body: JSON.stringify({ flashcard_id: card.flashcard_id, hidden: true }),
+      });
+      if (deckId !== loadSeq.current) return;
+      const { deck: nextQueue, index: nextIndex } = removeFromDeck(deck.queue, deck.index);
+      setQueue(nextQueue);
+      setTotalAvailable((t) => Math.max(0, t - 1));
+      setReviewedCount((c) => c + 1);
+      setFlipped(false);
+      setUndoNever({ card, index: deck.index, deckId });
+      invalidateHidden();
+      if (nextIndex < nextQueue.length) {
+        setIndex(nextIndex);
+      } else if (!deck.cramMode) {
+        await loadQueue();
+      } else {
+        setIndex(nextQueue.length);
+      }
+    } catch (err) {
+      setActionError(`"Never" was not saved (${errorMessage(err, "request failed")}). The card is still open: try again.`);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
+  // Undo of the last "Never": the flag is cleared and the card goes back where it sat.
+  async function handleUndoNever() {
+    const u = undoNever;
+    if (!u?.card.flashcard_id || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setActionError("");
+    try {
+      await apiFetch("/api/fsrs/flag", {
+        method: "POST",
+        body: JSON.stringify({ flashcard_id: u.card.flashcard_id, hidden: false }),
+      });
+      setUndoNever(null);
+      invalidateHidden();
+      setReviewedCount((c) => Math.max(0, c - 1));
+      if (u.deckId === loadSeq.current) {
+        const d = deckRef.current;
+        const back = restoreToDeck(d.queue, u.index, u.card);
+        setQueue(back.deck);
+        setIndex(back.index);
+        setFlipped(false);
+        setTotalAvailable((t) => t + 1);
+      } else {
+        // The deck was replaced since (filters changed, or it was refilled): ask the server again.
+        setReloadNonce((n) => n + 1);
+      }
+    } catch (err) {
+      setActionError(`Undo did not work (${errorMessage(err, "request failed")}). Use "Hidden cards" to restore it.`);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
+  // "Save for later review": a flag on this flashcard. It does not rate the card or move the deck.
+  async function handleToggleSaved() {
+    const deck = deckRef.current;
+    const card = deck.queue[deck.index];
+    if (!card?.flashcard_id || savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    setActionError("");
+    const flashcardId = card.flashcard_id;
+    const next = !card.saved;
+    try {
+      await apiFetch("/api/fsrs/flag", {
+        method: "POST",
+        body: JSON.stringify({ flashcard_id: flashcardId, saved: next }),
+      });
+      setQueue((q) => q.map((c) => (c.flashcard_id === flashcardId ? { ...c, saved: next } : c)));
+    } catch (err) {
+      setActionError(`This card was not ${next ? "saved" : "un-saved"} (${errorMessage(err, "request failed")}).`);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  }
+
+  async function loadHidden() {
+    setHiddenLoading(true);
+    setHiddenError("");
+    try {
+      const res = await apiFetch<{ items: HiddenFlashcard[] }>("/api/fsrs/hidden");
+      setHiddenItems(res.items);
+    } catch (err) {
+      setHiddenError(errorMessage(err, "The hidden cards could not be loaded."));
+    } finally {
+      setHiddenLoading(false);
+    }
+  }
+
+  // The hidden list is out of date after a "Never" or an Undo: reload it now if it is open, else when it is opened.
+  function invalidateHidden() {
+    setHiddenItems(null);
+    if (hiddenOpen) void loadHidden();
+  }
+
+  function toggleHiddenPanel() {
+    const next = !hiddenOpen;
+    setHiddenOpen(next);
+    if (next && hiddenItems === null) void loadHidden();
+  }
+
+  async function restoreHidden(flashcardId: string) {
+    setRestoringId(flashcardId);
+    setHiddenError("");
+    try {
+      await apiFetch("/api/fsrs/flag", {
+        method: "POST",
+        body: JSON.stringify({ flashcard_id: flashcardId, hidden: false }),
+      });
+      setHiddenItems((items) => (items ? items.filter((i) => i.flashcard_id !== flashcardId) : items));
+      setUndoNever((u) => (u?.card.flashcard_id === flashcardId ? null : u));
+      // "Due & New" is the server's list, so the restored card is asked for again; a cram session stays as it is.
+      if (!deckRef.current.cramMode) setReloadNonce((n) => n + 1);
+    } catch (err) {
+      setHiddenError(`The card was not restored (${errorMessage(err, "request failed")}).`);
+    } finally {
+      setRestoringId("");
+    }
+  }
+
+  // Undo is offered for a few seconds after "Never", and not for a deck that is no longer on screen.
+  useEffect(() => {
+    if (!undoNever) return;
+    const t = window.setTimeout(() => setUndoNever(null), UNDO_MS);
+    return () => window.clearTimeout(t);
+  }, [undoNever]);
+
+  const keyState = useLatestRef({ hasCurrent: !!current, flipped, handleAction, handleNever, handleToggleSaved });
 
   useEffect(() => {
     if (!active) return;
@@ -248,6 +433,14 @@ export const FsrsView = React.memo(function FsrsView({
         e.preventDefault();
         if (e.repeat) return;
         void s.handleAction(Number(e.key) as 1 | 2 | 3 | 4);
+      } else if (s.flipped && e.key === "5") {
+        e.preventDefault();
+        if (e.repeat) return;
+        void s.handleNever();
+      } else if (e.key === "s" || e.key === "S") {
+        e.preventDefault();
+        if (e.repeat) return;
+        void s.handleToggleSaved();
       }
     }
     window.addEventListener("keydown", onKey);
@@ -263,6 +456,7 @@ export const FsrsView = React.memo(function FsrsView({
     setStudySetId("");
     setFolderId("");
     setBookmarkedOnly(false);
+    setSavedOnly(false);
     setCramMode(false);
   }
 
@@ -275,7 +469,7 @@ export const FsrsView = React.memo(function FsrsView({
   }
 
   const topicScope = hasTopicFilter(filters);
-  const anyFilter = hasAnyRevisionFilter(filters) || cramMode;
+  const anyFilter = hasAnyFsrsFilter(filters) || cramMode;
   const visibleChapters = chapters.filter((c) => !volume || c.volume === volume);
   const previewCurrent = previewDetail && current?.card_id && previewDetail.card_id === current.card_id ? previewDetail : null;
   const previewFigures = previewCurrent ? previewCurrent.figures : [];
@@ -291,8 +485,8 @@ export const FsrsView = React.memo(function FsrsView({
             </h1>
             <p className="text-xs text-[var(--ink-muted)]">
               {cramMode
-                ? "Non-destructive Cram Mode: drill every matching flashcard without altering real FSRS intervals. Space to flip · 1–4 to practice."
-                : "Scheduled FSRS mode (auto-compressed to your FCPS exam date). Space to flip · 1–4 to rate."}
+                ? "Non-destructive Cram Mode: drill every matching flashcard without altering real FSRS intervals. Space to flip · 1–4 to practice · 5 never show again · S save for later."
+                : "Scheduled FSRS mode (auto-compressed to your FCPS exam date). Space to flip · 1–4 to rate · 5 never show again · S save for later."}
             </p>
           </div>
 
@@ -319,6 +513,18 @@ export const FsrsView = React.memo(function FsrsView({
                 Cram All
               </button>
             </div>
+            <button
+              type="button"
+              aria-expanded={hiddenOpen}
+              onClick={toggleHiddenPanel}
+              className={`cursor-pointer inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold ${
+                hiddenOpen
+                  ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]"
+                  : "border-[var(--border)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              }`}
+            >
+              <Ban className="h-3.5 w-3.5" /> Hidden cards{hiddenItems ? ` (${hiddenItems.length})` : ""}
+            </button>
             <span className="font-mono-num text-xs rounded-xl bg-[var(--surface-2)] px-2.5 py-1.5">
               Done: {reviewedCount}
             </span>
@@ -432,7 +638,60 @@ export const FsrsView = React.memo(function FsrsView({
             />
             <span>Bookmarks Only</span>
           </label>
+
+          <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1.5 font-semibold">
+            <input
+              type="checkbox"
+              checked={savedOnly}
+              onChange={(e) => setSavedOnly(e.target.checked)}
+              className="accent-[var(--primary)]"
+            />
+            <span>Saved for later only</span>
+          </label>
         </div>
+
+        {hiddenOpen && (
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 space-y-2 text-xs" role="region" aria-label="Hidden cards">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold">Hidden with &ldquo;Never&rdquo;: these flashcards are in no deck, not even Cram All.</span>
+              <button
+                type="button"
+                onClick={() => void loadHidden()}
+                disabled={hiddenLoading}
+                className="cursor-pointer font-semibold text-[var(--primary)] hover:underline disabled:opacity-50"
+              >
+                Refresh
+              </button>
+            </div>
+            {hiddenError && <ErrorNotice compact message={hiddenError} onRetry={() => void loadHidden()} />}
+            {hiddenLoading && !hiddenItems ? (
+              <p className="text-[var(--ink-muted)]" role="status">
+                Loading hidden cards...
+              </p>
+            ) : hiddenItems && hiddenItems.length === 0 ? (
+              <p className="text-[var(--ink-muted)]">Nothing is hidden. A card you rate &ldquo;Never&rdquo; will be listed here so you can restore it.</p>
+            ) : (
+              <ul className="max-h-60 overflow-y-auto divide-y divide-[var(--border)]">
+                {(hiddenItems || []).map((h) => (
+                  <li key={h.flashcard_id} className="flex items-start justify-between gap-3 py-2">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-[var(--ink)] break-words">{h.front}</div>
+                      <div className="text-[11px] text-[var(--ink-muted)] break-words">{h.topic_title}</div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={restoringId === h.flashcard_id}
+                      onClick={() => void restoreHidden(h.flashcard_id)}
+                      className="cursor-pointer shrink-0 inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-2 py-1 font-semibold text-[var(--primary)] hover:bg-[var(--primary-soft)] disabled:opacity-50"
+                    >
+                      <Undo2 className="h-3 w-3" /> {restoringId === h.flashcard_id ? "Restoring..." : "Restore"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
 
         {listsError && <ErrorNotice compact message={listsError} onRetry={() => void reloadLists()} />}
 
@@ -458,7 +717,7 @@ export const FsrsView = React.memo(function FsrsView({
               )}
             </span>
             <span className="flex flex-wrap items-center gap-3">
-              {!cramMode && totalAvailable === 0 && topicScope && poolMeta && poolMeta.synthesized_cards > 0 && (
+              {!cramMode && totalAvailable === 0 && (savedOnly || (topicScope && poolMeta && poolMeta.synthesized_cards > 0)) && (
                 <button
                   type="button"
                   onClick={() => setCramMode(true)}
@@ -482,6 +741,25 @@ export const FsrsView = React.memo(function FsrsView({
       </div>
 
       {actionError && <ErrorNotice message={actionError} />}
+
+      {undoNever && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs"
+          role="status"
+        >
+          <span>
+            <strong>Hidden:</strong> this flashcard will not be shown again (find it under &ldquo;Hidden cards&rdquo;).
+          </span>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void handleUndoNever()}
+            className="cursor-pointer inline-flex items-center gap-1 font-semibold text-[var(--primary)] hover:underline disabled:opacity-50"
+          >
+            <Undo2 className="h-3.5 w-3.5" /> Undo
+          </button>
+        </div>
+      )}
 
       {loading ? (
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-10 text-center text-xs text-[var(--ink-muted)]" role="status">
@@ -567,7 +845,7 @@ export const FsrsView = React.memo(function FsrsView({
 
           {flipped && (
             <div className="space-y-2.5">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                 {(
                   [
                     [1, cramMode ? "Repeat Soon" : "Again", "again", "bg-red-600"],
@@ -597,6 +875,16 @@ export const FsrsView = React.memo(function FsrsView({
                     </div>
                   </button>
                 ))}
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleNever()}
+                  title="Never show this flashcard again: not relevant, or already second nature. You can restore it from Hidden cards."
+                  className="cursor-pointer col-span-2 sm:col-span-1 rounded-xl bg-slate-700 text-white px-3 py-2.5 text-center hover:opacity-95 transition disabled:opacity-50"
+                >
+                  <div className="text-xs font-bold">Never [5]</div>
+                  <div className="font-mono-num text-[11px] opacity-90">hide forever</div>
+                </button>
               </div>
               {busy && (
                 <p className="text-center text-[11px] text-[var(--ink-muted)]" role="status">
@@ -618,8 +906,8 @@ export const FsrsView = React.memo(function FsrsView({
             </div>
           )}
 
-          {current.card_id && (
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--border)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--border)]">
+            {current.card_id ? (
               <button
                 type="button"
                 aria-expanded={previewOpen}
@@ -629,6 +917,25 @@ export const FsrsView = React.memo(function FsrsView({
                 {previewOpen ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                 <span>{previewOpen ? "Hide Card Findings & Figures" : "Preview Card Findings & Figures"}</span>
               </button>
+            ) : (
+              <span />
+            )}
+            <button
+              type="button"
+              aria-pressed={!!current.saved}
+              disabled={saving}
+              onClick={() => void handleToggleSaved()}
+              title="Save this flashcard for later review. Use the 'Saved for later only' filter to study just your saved cards."
+              className={`cursor-pointer inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold disabled:opacity-50 ${
+                current.saved
+                  ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]"
+                  : "border-[var(--border)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              }`}
+            >
+              {current.saved ? <BookmarkCheck className="h-3.5 w-3.5" /> : <Bookmark className="h-3.5 w-3.5" />}
+              <span>{current.saved ? "Saved for later" : "Save for later"} [S]</span>
+            </button>
+            {current.card_id ? (
               <button
                 type="button"
                 onClick={() => onOpenCard(current.card_id!)}
@@ -636,8 +943,10 @@ export const FsrsView = React.memo(function FsrsView({
               >
                 <BookOpen className="h-3.5 w-3.5" /> Open Full Study Card →
               </button>
-            </div>
-          )}
+            ) : (
+              <span />
+            )}
+          </div>
 
           {previewOpen && previewLoading && (
             <p className="text-xs text-[var(--ink-muted)]" role="status">

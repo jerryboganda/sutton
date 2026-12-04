@@ -85,8 +85,18 @@ export function hasAnyRevisionFilter(f: RevisionFilters): boolean {
   return hasTopicFilter(f) || !!(f.chapterId || f.volume || f.tier);
 }
 
-export function buildFsrsParams(f: RevisionFilters, limit: number): URLSearchParams {
+/** The FSRS deck's filters: the shared revision filters plus "only the flashcards I saved for later". */
+export interface FsrsFilters extends RevisionFilters {
+  savedOnly: boolean;
+}
+
+export function hasAnyFsrsFilter(f: FsrsFilters): boolean {
+  return hasAnyRevisionFilter(f) || !!f.savedOnly;
+}
+
+export function buildFsrsParams(f: FsrsFilters, limit: number): URLSearchParams {
   const p = new URLSearchParams({ limit: String(limit) });
+  if (f.savedOnly) p.set("saved_only", "true");
   if (f.tier) p.set("tier", String(f.tier));
   if (f.volume) p.set("volume", String(f.volume));
   if (f.chapterId) p.set("chapter_id", f.chapterId);
@@ -99,8 +109,20 @@ export function buildFsrsParams(f: RevisionFilters, limit: number): URLSearchPar
 }
 
 /** One key per FSRS deck: its filters and its mode. While the key is the same, it is the same deck. */
-export function fsrsScopeKey(f: RevisionFilters, cram: boolean): string {
-  return JSON.stringify([f.tier || null, f.volume || null, f.chapterId, f.query.trim(), f.exact, f.studySetId, f.folderId, f.bookmarkedOnly, cram]);
+export function fsrsScopeKey(f: FsrsFilters, cram: boolean): string {
+  return JSON.stringify([f.tier || null, f.volume || null, f.chapterId, f.query.trim(), f.exact, f.studySetId, f.folderId, f.bookmarkedOnly, !!f.savedOnly, cram]);
+}
+
+/** Where a flashcard lands after "Never": the deck without it, and where the card sat (for Undo). */
+export function removeFromDeck<T>(deck: readonly T[], index: number): { deck: T[]; index: number } {
+  const next = deck.filter((_, i) => i !== index);
+  return { deck: next, index: Math.min(index, next.length) };
+}
+
+/** Puts a flashcard back where it was (clamped to the deck), as Undo of "Never" does. */
+export function restoreToDeck<T>(deck: readonly T[], index: number, card: T): { deck: T[]; index: number } {
+  const at = Math.max(0, Math.min(index, deck.length));
+  return { deck: [...deck.slice(0, at), card, ...deck.slice(at)], index: at };
 }
 
 /**

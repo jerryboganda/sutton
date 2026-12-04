@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpen,
   Bookmark,
@@ -131,6 +131,44 @@ export function StrictCardView({
   const [studySetBusy, setStudySetBusy] = useState(false);
   const [memberSetIds, setMemberSetIds] = useState<number[]>(detail.study_set_ids || []);
   const [newSetName, setNewSetName] = useState("");
+  const studySetPopRef = useRef<HTMLDivElement>(null);
+  const studySetWrapRef = useRef<HTMLDivElement>(null);
+  // Like any popover: a click anywhere else, or Escape, puts it away.
+  useEffect(() => {
+    if (!studySetOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (studySetWrapRef.current && e.target instanceof Node && !studySetWrapRef.current.contains(e.target)) {
+        setStudySetOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setStudySetOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [studySetOpen]);
+  // The popover hangs from its button's right edge. When the toolbar wraps under the title on a narrow screen the
+  // button sits near the left edge and the popover would run off the screen: slide it back inside.
+  const [studySetShift, setStudySetShift] = useState(0);
+  useLayoutEffect(() => {
+    if (!studySetOpen) {
+      setStudySetShift(0);
+      return;
+    }
+    const el = studySetPopRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const margin = 8;
+    const left = rect.left - studySetShift; // where it would sit without the shift
+    let shift = 0;
+    if (left < margin) shift = margin - left;
+    else if (left + rect.width > window.innerWidth - margin) shift = window.innerWidth - margin - (left + rect.width);
+    if (Math.abs(shift - studySetShift) > 0.5) setStudySetShift(shift);
+  }, [studySetOpen, studySetShift]);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const rawProseRef = useRef<HTMLDivElement>(null);
@@ -502,7 +540,7 @@ export function StrictCardView({
             >
               <Bookmark className="h-4 w-4" />
             </button>
-            <div className="relative">
+            <div className="relative" ref={studySetWrapRef}>
               <button
                 type="button"
                 onClick={toggleStudySetPopover}
@@ -518,7 +556,11 @@ export function StrictCardView({
                 {memberSetIds.length > 0 && <span className="font-mono-num text-[10px] font-bold">{memberSetIds.length}</span>}
               </button>
               {studySetOpen && (
-                <div className="absolute right-0 mt-1.5 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-xl p-3 space-y-2.5 z-40">
+                <div
+                  ref={studySetPopRef}
+                  style={studySetShift ? { transform: `translateX(${studySetShift}px)` } : undefined}
+                  className="absolute right-0 mt-1.5 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-xl p-3 space-y-2.5 z-40"
+                >
                   <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">Save to Study Set</div>
                   {studySetError && <ErrorNotice compact message={studySetError} />}
                   <div className="max-h-40 overflow-y-auto space-y-1 text-xs">

@@ -48,6 +48,8 @@ export interface FlashcardItem {
   back: string;
   source_chunk_ids?: string[];
   is_new?: boolean;
+  /** Flagged "Save for later review" by this user. */
+  saved?: boolean;
   fsrs?: {
     state: string;
     stability: number;
